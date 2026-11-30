@@ -1244,6 +1244,7 @@ onAuthStateChanged(auth, async (user) => {
 
   const presetsSnap = await get(ref(db, `academies/${academyId}/settings/examPresets`));
   examPresets = presetsSnap.val() || {};
+  updateCommonSessionSection();
 
   const curriculumSnap = await get(ref(db, `academies/${academyId}/settings/examCurriculum`));
   examCurriculumOverride = curriculumSnap.val() || {};
