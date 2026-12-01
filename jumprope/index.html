@@ -342,14 +342,23 @@ tr:hover td{background:#f0faf8}
 </div>
 
 <!-- 누락 학생 추가 모달 -->
-<div class="overlay" id="add-students-modal">
-  <div class="modal" style="max-height:80vh;display:flex;flex-direction:column">
+<div class="overlay" id="add-students-modal" onclick="closeAddStudentsModal(event)">
+  <div class="modal" style="max-height:80vh;display:flex;flex-direction:column;overflow-y:auto" onclick="event.stopPropagation()">
     <h3>누락 학생 추가</h3>
     <div class="sb" style="margin-bottom:12px;min-width:0;flex:none">🔍 <input type="text" id="add-modal-search" placeholder="이름 검색" oninput="renderAddStudentsModal()"></div>
-    <div id="add-modal-list" style="overflow-y:auto;flex:1;min-height:0;margin-bottom:16px"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end">
+    <div id="add-modal-list" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:16px">
       <button class="btn btn-gray" onclick="document.getElementById('add-students-modal').classList.remove('on')">취소</button>
       <button class="btn btn-g" onclick="addMissingStudents()">추가하기</button>
+    </div>
+    <div style="border-top:1.5px solid #f0f0f0;padding-top:14px">
+      <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:10px">➕ 목록에 없는 새 학생 등록</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+        <div><div class="lbl">이름</div><input type="text" id="add-new-name" placeholder="홍길동" style="width:100px"></div>
+        <div><div class="lbl">학년</div><select id="add-new-grade"></select></div>
+        <div><div class="lbl">현재 급수</div><select id="add-new-level"></select></div>
+      </div>
+      <button class="btn btn-g btn-sm" onclick="addNewStudentToSession()" style="width:100%">등록하고 회차에 추가</button>
     </div>
   </div>
 </div>
@@ -1194,10 +1203,18 @@ function openAddStudentsModal() {
   if (!session) return;
   addModalChecked = new Set();
   document.getElementById('add-modal-search').value = '';
+  document.getElementById('add-new-name').value = '';
+  document.getElementById('add-new-grade').innerHTML = document.getElementById('s-grade').innerHTML;
+  document.getElementById('add-new-level').innerHTML = document.getElementById('s-level').innerHTML;
   document.getElementById('add-students-modal').classList.add('on');
   renderAddStudentsModal();
 }
 window.openAddStudentsModal = openAddStudentsModal;
+
+function closeAddStudentsModal(e) {
+  if (e.target === e.currentTarget) document.getElementById('add-students-modal').classList.remove('on');
+}
+window.closeAddStudentsModal = closeAddStudentsModal;
 
 function renderAddStudentsModal() {
   const session = sessions[activeSessionId];
@@ -1241,6 +1258,31 @@ function addMissingStudents() {
   renderEvalList();
 }
 window.addMissingStudents = addMissingStudents;
+
+function addNewStudentToSession() {
+  const name = (document.getElementById('add-new-name').value || '').trim();
+  if (!name) { alert('이름을 입력해주세요.'); return; }
+  const grade = parseInt(document.getElementById('add-new-grade').value);
+  const level = document.getElementById('add-new-level').value;
+  if (students.filter(s => s.name === name).length > 0) {
+    if (!confirm('같은 이름의 학생이 이미 있습니다. 위 목록에서 추가하는 게 맞는지 확인해주세요. 그래도 새로 등록할까요?')) return;
+  }
+  idCnt++;
+  students.push({id: idCnt, name, grade, level});
+  saveStudents();
+  const session = sessions[activeSessionId];
+  if (session) {
+    const currentIds = getSessionStudentIds(session);
+    if (!currentIds.includes(idCnt)) {
+      session.studentIds = [...currentIds, idCnt];
+      saveSessions();
+    }
+  }
+  document.getElementById('add-new-name').value = '';
+  document.getElementById('add-students-modal').classList.remove('on');
+  renderEvalList();
+}
+window.addNewStudentToSession = addNewStudentToSession;
 
 // ── Chart ────────────────────────────────────────────────────────────
 function printChart() {
