@@ -144,10 +144,11 @@ tr:hover td{background:#f0faf8}
           <div><div class="lbl">평가일</div><input type="date" id="session-date"></div>
           <div style="flex:1;min-width:200px"><div class="lbl">회차명</div><input type="text" id="session-name" placeholder="예: 2026년 1월 평가" style="width:100%"></div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 0;border-bottom:1px solid #f0f0f0">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 0;border-bottom:1px solid #f0f0f0;flex-wrap:wrap">
           <input type="checkbox" id="select-all-eval" onchange="toggleAllStudents(this.checked)" checked>
           <label for="select-all-eval" style="font-size:13px;font-weight:700;cursor:pointer;color:#555">전체 선택</label>
-          <select id="eval-sort" onchange="renderEvalSetup()" style="margin-left:auto;font-size:12px;padding:6px 10px;border:1.5px solid #e0e0e0;border-radius:8px;font-family:inherit"><option value="reg">등록순</option><option value="name">이름순</option><option value="grade">학년순</option><option value="level">급수순</option></select>
+          <div class="sb" style="flex:1;min-width:120px">🔍 <input type="text" id="eval-setup-search" placeholder="이름 검색" oninput="renderEvalSetup()"></div>
+          <select id="eval-sort" onchange="renderEvalSetup()" style="font-size:12px;padding:6px 10px;border:1.5px solid #e0e0e0;border-radius:8px;font-family:inherit"><option value="reg">등록순</option><option value="name">이름순</option><option value="grade">학년순</option><option value="level">급수순</option></select>
         </div>
         <table>
           <thead><tr><th style="width:40px">선택</th><th>이름</th><th>학년</th><th>현재 급수</th><th>도전 급수</th></tr></thead>
@@ -163,8 +164,11 @@ tr:hover td{background:#f0faf8}
     <div id="eval-step2-list" style="display:none">
       <div class="eval-step-header" id="eval-list-header"></div>
       <div class="card">
-        <div style="display:flex;gap:8px;margin-bottom:14px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
           <button class="btn btn-orange btn-sm" onclick="passAll()">⚡ 대기 전체 합격</button>
+          <button class="btn btn-blue btn-sm" onclick="openAddStudentsModal()">+ 누락 학생 추가</button>
+          <div class="sb" style="flex:1;min-width:140px">🔍 <input type="text" id="eval-list-search" placeholder="이름 검색" oninput="onEvalListSearch(this.value)"></div>
+          <select id="eval-list-sort" onchange="onEvalListSort(this.value)" style="font-size:12px;padding:6px 10px;border:1.5px solid #e0e0e0;border-radius:8px;font-family:inherit"><option value="reg">등록순</option><option value="name">이름순</option><option value="grade">학년순</option><option value="level">급수순</option></select>
         </div>
         <div id="eval-list-body"></div>
         <div id="eval-all-done-msg" style="display:none;text-align:center;padding:24px;background:#EBF7F5;border-radius:10px;margin-top:12px">
@@ -333,6 +337,19 @@ tr:hover td{background:#f0faf8}
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-gray" onclick="document.getElementById('edit-modal').classList.remove('on')">취소</button>
       <button class="btn btn-g" onclick="saveEdit()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 누락 학생 추가 모달 -->
+<div class="overlay" id="add-students-modal">
+  <div class="modal" style="max-height:80vh;display:flex;flex-direction:column">
+    <h3>누락 학생 추가</h3>
+    <div class="sb" style="margin-bottom:12px;min-width:0;flex:none">🔍 <input type="text" id="add-modal-search" placeholder="이름 검색" oninput="renderAddStudentsModal()"></div>
+    <div id="add-modal-list" style="overflow-y:auto;flex:1;min-height:0;margin-bottom:16px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-gray" onclick="document.getElementById('add-students-modal').classList.remove('on')">취소</button>
+      <button class="btn btn-g" onclick="addMissingStudents()">추가하기</button>
     </div>
   </div>
 </div>
@@ -651,6 +668,9 @@ let students = [], evalHistory = [], sessions = {}, activeSessionId = null;
 let idCnt = 0, hIdCnt = 0, sCnt = 0;
 const today = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); })();
 let evalState = 'setup';
+let evalListSearch = '', evalListSort = 'reg';
+let evalSetupChecked = new Set(), evalSetupReady = false;
+let addModalChecked = new Set();
 let scoringStudentId = null, scoringResult = null;
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -681,6 +701,16 @@ function getSessionStudentIds(session) {
 function getSessionResult(session, studentId) {
   if (!session || !session.results) return null;
   return session.results[studentId] || session.results[String(studentId)] || null;
+}
+function sortStudentsBy(arr, sortBy) {
+  const a = [...arr];
+  if (sortBy === 'name') a.sort((x,y) => x.name.localeCompare(y.name,'ko'));
+  else if (sortBy === 'grade') a.sort((x,y) => (x.grade||0)-(y.grade||0));
+  else if (sortBy === 'level') a.sort((x,y) => {
+    const o = lv => { if(!lv||lv==='미평가') return -1; const i=LEVEL.indexOf(lv); return i===-1?-1:i; };
+    return o(x.level)-o(y.level);
+  });
+  return a;
 }
 
 // ── Firebase Save ────────────────────────────────────────────────────
@@ -830,18 +860,19 @@ function renderEvalSetup() {
   const di = document.getElementById('session-date');
   if (!di.value) di.value = today;
   const sortBy = (document.getElementById('eval-sort')||{}).value || 'reg';
-  const prevChecked = new Set([...document.querySelectorAll('.eval-student-check:checked')].map(c=>parseInt(c.value)));
-  const hasPrev = document.querySelectorAll('.eval-student-check').length > 0;
-  let arr = [...students];
-  if (sortBy === 'name') arr.sort((a,b) => a.name.localeCompare(b.name,'ko'));
-  else if (sortBy === 'grade') arr.sort((a,b) => (a.grade||0)-(b.grade||0));
-  else if (sortBy === 'level') arr.sort((a,b) => { const o=lv=>{ if(!lv||lv==='미평가')return -1; const i=LEVEL.indexOf(lv); return i===-1?-1:i; }; return o(a.level)-o(b.level); });
+  const q = (document.getElementById('eval-setup-search')||{}).value?.trim() || '';
+  if (!evalSetupReady) {
+    students.forEach(s => evalSetupChecked.add(s.id));
+    evalSetupReady = true;
+  }
+  let arr = sortStudentsBy(students, sortBy);
+  if (q) arr = arr.filter(s => s.name.includes(q));
   document.getElementById('eval-setup-students').innerHTML = arr.map(s => {
     const nxt = nextLevel(s.level);
     const lvDisp = (s.level === null || s.level === undefined) ? '미평가' : (String(s.level).endsWith('급') ? s.level : s.level + '급');
-    const chk = hasPrev ? prevChecked.has(s.id) : true;
+    const chk = evalSetupChecked.has(s.id);
     return `<tr>
-      <td><input type="checkbox" class="eval-student-check" value="${s.id}" ${chk?'checked':''}></td>
+      <td><input type="checkbox" class="eval-student-check" value="${s.id}" ${chk?'checked':''} onchange="onEvalCheckChange(this)"></td>
       <td style="font-weight:700;text-align:left">${s.name}</td>
       <td>${s.grade}학년</td>
       <td><span class="badge ${bCls(lvDisp)}">${lvDisp}</span></td>
@@ -849,11 +880,20 @@ function renderEvalSetup() {
     </tr>`;
   }).join('');
 }
-
 window.renderEvalSetup = renderEvalSetup;
 
+function onEvalCheckChange(cb) {
+  const id = parseInt(cb.value);
+  if (cb.checked) evalSetupChecked.add(id); else evalSetupChecked.delete(id);
+}
+window.onEvalCheckChange = onEvalCheckChange;
+
 function toggleAllStudents(checked) {
-  document.querySelectorAll('.eval-student-check').forEach(c => c.checked = checked);
+  document.querySelectorAll('.eval-student-check').forEach(c => {
+    c.checked = checked;
+    const id = parseInt(c.value);
+    if (checked) evalSetupChecked.add(id); else evalSetupChecked.delete(id);
+  });
 }
 window.toggleAllStudents = toggleAllStudents;
 
@@ -862,13 +902,18 @@ function startSession() {
   const name = document.getElementById('session-name').value.trim();
   if (!date) { alert('평가일을 선택해주세요.'); return; }
   if (!name) { alert('회차명을 입력해주세요.'); return; }
-  const checks = document.querySelectorAll('.eval-student-check:checked');
-  if (!checks.length) { alert('학생을 1명 이상 선택해주세요.'); return; }
-  const selectedIds = [...checks].map(c => parseInt(c.value));
+  const selectedIds = [...evalSetupChecked].filter(id => students.find(s => s.id === id));
+  if (!selectedIds.length) { alert('학생을 1명 이상 선택해주세요.'); return; }
   sCnt++;
   activeSessionId = sCnt;
   sessions[activeSessionId] = {id: activeSessionId, name, date, studentIds: selectedIds, results: {}, closed: false};
   saveSessions(); saveActiveSession();
+  evalSetupChecked = new Set(); evalSetupReady = false;
+  evalListSearch = ''; evalListSort = 'reg';
+  const lsEl = document.getElementById('eval-list-search');
+  const lSortEl = document.getElementById('eval-list-sort');
+  if (lsEl) lsEl.value = '';
+  if (lSortEl) lSortEl.value = 'reg';
   evalState = 'list';
   renderEval();
 }
@@ -898,6 +943,18 @@ function renderEvalList() {
   const pending = sessionStudents.filter(s => !getSessionResult(session, s.id));
   const done = sessionStudents.filter(s => getSessionResult(session, s.id));
 
+  let visiblePending = sortStudentsBy(pending, evalListSort);
+  let visibleDone = sortStudentsBy(done, evalListSort);
+  if (evalListSearch) {
+    visiblePending = visiblePending.filter(s => s.name.includes(evalListSearch));
+    visibleDone = visibleDone.filter(s => s.name.includes(evalListSearch));
+  }
+
+  const lsEl = document.getElementById('eval-list-search');
+  const lSortEl = document.getElementById('eval-list-sort');
+  if (lsEl) lsEl.value = evalListSearch;
+  if (lSortEl) lSortEl.value = evalListSort;
+
   function card(s, isDone) {
     const nxt = nextLevel(s.level);
     const res = getSessionResult(session, s.id);
@@ -915,9 +972,21 @@ function renderEvalList() {
     </div>`;
   }
 
-  document.getElementById('eval-list-body').innerHTML = [...pending.map(s => card(s,false)), ...done.map(s => card(s,true))].join('');
+  document.getElementById('eval-list-body').innerHTML = [...visiblePending.map(s => card(s,false)), ...visibleDone.map(s => card(s,true))].join('');
   document.getElementById('eval-all-done-msg').style.display = (total > 0 && doneCount === total) ? '' : 'none';
 }
+
+function onEvalListSearch(val) {
+  evalListSearch = val.trim();
+  renderEvalList();
+}
+window.onEvalListSearch = onEvalListSearch;
+
+function onEvalListSort(val) {
+  evalListSort = val;
+  renderEvalList();
+}
+window.onEvalListSort = onEvalListSort;
 
 function openScoring(studentId) {
   scoringStudentId = studentId;
@@ -1026,7 +1095,8 @@ function passAll() {
   const ids = getSessionStudentIds(session);
   const pending = ids.map(id => students.find(s => s.id === id)).filter(s => s && !getSessionResult(session, s.id));
   if (!pending.length) { alert('대기 중인 학생이 없습니다.'); return; }
-  if (!confirm(`대기 중인 ${pending.length}명을 모두 합격 처리하시겠습니까?`)) return;
+  const _searchNote = evalListSearch ? '\n검색과 관계없이 대기 학생 전체가 합격 처리됩니다.' : '';
+  if (!confirm(`대기 중인 ${pending.length}명을 모두 합격 처리하시겠습니까?${_searchNote}`)) return;
   if (!session.results) session.results = {};
   pending.forEach(s => {
     const nxt = nextLevel(s.level); if (!nxt) return;
@@ -1045,6 +1115,8 @@ function closeSession() {
   saveSessions();
   activeSessionId = null; saveActiveSession();
   document.getElementById('session-name').value = '';
+  evalSetupChecked = new Set(); evalSetupReady = false;
+  evalListSearch = ''; evalListSort = 'reg';
   evalState = 'setup'; renderEval();
 }
 window.closeSession = closeSession;
@@ -1116,6 +1188,59 @@ function deleteSession(sessionId) {
   saveSessions(); saveHistory(); renderDash();
 }
 window.deleteSession = deleteSession;
+
+function openAddStudentsModal() {
+  const session = sessions[activeSessionId];
+  if (!session) return;
+  addModalChecked = new Set();
+  document.getElementById('add-modal-search').value = '';
+  document.getElementById('add-students-modal').classList.add('on');
+  renderAddStudentsModal();
+}
+window.openAddStudentsModal = openAddStudentsModal;
+
+function renderAddStudentsModal() {
+  const session = sessions[activeSessionId];
+  if (!session) return;
+  const sessionIds = new Set(getSessionStudentIds(session).map(Number));
+  const q = (document.getElementById('add-modal-search')||{}).value?.trim() || '';
+  let available = students.filter(s => !sessionIds.has(s.id));
+  if (q) available = available.filter(s => s.name.includes(q));
+  if (!available.length) {
+    document.getElementById('add-modal-list').innerHTML = '<div style="text-align:center;padding:24px;color:#aaa">추가할 수 있는 학생이 없습니다.</div>';
+    return;
+  }
+  document.getElementById('add-modal-list').innerHTML = available.map(s => {
+    const lvDisp = s.level || '미평가';
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #f0f0f0">
+      <input type="checkbox" id="add-cb-${s.id}" value="${s.id}" ${addModalChecked.has(s.id)?'checked':''} onchange="onAddModalCheck(this)">
+      <label for="add-cb-${s.id}" style="flex:1;cursor:pointer">
+        <span style="font-weight:700">${s.name}</span>
+        <span style="font-size:12px;color:#777;margin-left:6px">${s.grade}학년</span>
+        <span class="badge ${bCls(lvDisp)}" style="margin-left:6px">${lvDisp}</span>
+      </label>
+    </div>`;
+  }).join('');
+}
+window.renderAddStudentsModal = renderAddStudentsModal;
+
+function onAddModalCheck(cb) {
+  const id = parseInt(cb.value);
+  if (cb.checked) addModalChecked.add(id); else addModalChecked.delete(id);
+}
+window.onAddModalCheck = onAddModalCheck;
+
+function addMissingStudents() {
+  if (!addModalChecked.size) { alert('추가할 학생을 선택해주세요.'); return; }
+  const session = sessions[activeSessionId];
+  if (!session) return;
+  const currentIds = getSessionStudentIds(session);
+  session.studentIds = [...currentIds, ...[...addModalChecked]];
+  saveSessions();
+  document.getElementById('add-students-modal').classList.remove('on');
+  renderEvalList();
+}
+window.addMissingStudents = addMissingStudents;
 
 // ── Chart ────────────────────────────────────────────────────────────
 function printChart() {
