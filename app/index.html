@@ -542,8 +542,16 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
       <div id="monthlyEventDisplay"></div>
     </div>
     <div class="sec">
-      <div class="sec-hd purple">📋 날짜별 특이사항 · 상담 · 메모</div>
+      <div class="sec-hd red">⚡ 날짜별 특이사항</div>
       <div id="eventTimeline"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-hd purple">🤝 날짜별 상담</div>
+      <div id="consTimeline"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-hd" style="background:var(--gray);">📝 날짜별 메모</div>
+      <div id="memoTimeline"></div>
     </div>
     <div class="sec">
       <div class="sec-hd teal">✅ 이달 완료한 TO DO</div>
@@ -1487,44 +1495,59 @@ function renderMonthlyEvent() {
 }
 
 function renderEventTimeline() {
-  const el = document.getElementById('eventTimeline'); if (!el) return;
   const year = currentDate.getFullYear(), month = currentDate.getMonth() + 1;
   const mk = monthKey(currentDate);
   const dayNames = ['일','월','화','수','목','금','토'];
   const esc = s => (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
   const dayMemos = (monthData[mk] || {}).dayMemos || {};
   const daysInMonth = new Date(year, month, 0).getDate();
-  const entries = [];
+  const eventEntries = [], consEntries = [];
+  const memoKeySet = new Set();
   for (let d = 1; d <= daysInMonth; d++) {
     const date = new Date(year, month-1, d), dow = date.getDay(), key = dateKey(date), data = allData[key] || {};
     const hasEvent = data.event && data.event.trim(), hasCons = data.cons && data.cons.trim(), memo = dayMemos[key] || '';
-    if (!hasEvent && !hasCons && !memo) continue;
-    entries.push({ key, d, dow, data, hasEvent, hasCons, memo });
+    if (hasEvent) eventEntries.push({ key, d, dow, data });
+    if (hasCons) consEntries.push({ key, d, dow, data });
+    if (hasEvent || hasCons || memo) memoKeySet.add(key);
   }
-  Object.keys(dayMemos).forEach(key => {
-    if (!key.startsWith(mk) || !dayMemos[key]) return;
-    const [,m2,d2] = key.split('-').map(Number);
-    const data = allData[key] || {};
-    if ((data.event && data.event.trim()) || (data.cons && data.cons.trim())) return;
-    if (entries.find(e => e.key === key)) return;
-    const dow = new Date(key).getDay();
-    entries.push({ key, d: d2, dow, data, hasEvent: false, hasCons: false, memo: dayMemos[key] });
+  Object.keys(dayMemos).forEach(key => { if (key.startsWith(mk) && dayMemos[key]) memoKeySet.add(key); });
+  const memoEntries = [...memoKeySet].sort().map(key => {
+    const [,,d2] = key.split('-').map(Number);
+    return { key, d: d2, dow: new Date(year, month-1, d2).getDay(), memo: dayMemos[key] || '' };
   });
-  entries.sort((a, b) => a.key.localeCompare(b.key));
-  if (!entries.length) {
-    el.innerHTML = `<div style="text-align:center;color:var(--gray);font-size:12px;padding:20px 16px;line-height:1.8;">이달 특이사항 · 상담 기록이 없습니다<br><span style="font-size:11px;opacity:0.7;">일일일지에서 특이사항·상담을 저장하면 여기에 표시돼요</span></div>`;
-    return;
-  }
-  el.innerHTML = entries.map(({ key, d, dow, data, hasEvent, hasCons, memo }) => `
+  const elEvent = document.getElementById('eventTimeline');
+  if (elEvent) {
+    elEvent.innerHTML = eventEntries.length
+      ? eventEntries.map(({ key, d, dow, data }) => `
     <div style="padding:11px 13px;border-bottom:1px solid var(--border);">
       <div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:7px;">${month}/${d} (${dayNames[dow]})</div>
-      ${hasEvent ? `<div style="margin-bottom:6px;"><span style="font-size:10px;font-weight:700;color:var(--red);background:var(--red-lt);padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:4px;">⚡ 특이사항</span><div style="font-size:12px;color:var(--text);line-height:1.75;padding-left:4px;">${esc(data.event)}</div></div>` : ''}
-      ${hasCons ? `<div style="margin-bottom:6px;"><span style="font-size:10px;font-weight:700;color:#7B1FA2;background:#F3E5F5;padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:4px;">🤝 상담</span><div style="font-size:12px;color:var(--text);line-height:1.75;padding-left:4px;">${esc(data.cons)}</div></div>` : ''}
-      <div style="margin-top:6px;display:flex;gap:6px;align-items:flex-start;">
+      <div style="font-size:12px;color:var(--text);line-height:1.75;padding-left:4px;">${esc(data.event)}</div>
+    </div>`).join('')
+      : `<div style="text-align:center;color:var(--gray);font-size:12px;padding:20px 16px;line-height:1.8;">이달 특이사항 기록이 없습니다</div>`;
+  }
+  const elCons = document.getElementById('consTimeline');
+  if (elCons) {
+    elCons.innerHTML = consEntries.length
+      ? consEntries.map(({ key, d, dow, data }) => `
+    <div style="padding:11px 13px;border-bottom:1px solid var(--border);">
+      <div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:7px;">${month}/${d} (${dayNames[dow]})</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.75;padding-left:4px;">${esc(data.cons)}</div>
+    </div>`).join('')
+      : `<div style="text-align:center;color:var(--gray);font-size:12px;padding:20px 16px;line-height:1.8;">이달 상담 기록이 없습니다</div>`;
+  }
+  const elMemo = document.getElementById('memoTimeline');
+  if (elMemo) {
+    elMemo.innerHTML = memoEntries.length
+      ? memoEntries.map(({ key, d, dow, memo }) => `
+    <div style="padding:11px 13px;border-bottom:1px solid var(--border);">
+      <div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:7px;">${month}/${d} (${dayNames[dow]})</div>
+      <div style="display:flex;gap:6px;align-items:flex-start;">
         <textarea id="dayMemo_${key}" placeholder="이날 메모 추가..." style="flex:1;border:1.5px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12px;font-family:inherit;resize:none;min-height:36px;line-height:1.6;color:var(--text);">${esc(memo)}</textarea>
         <button onclick="saveDayMemo('${key}')" style="background:var(--purple);color:white;border:none;border-radius:8px;padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;">저장</button>
       </div>
-    </div>`).join('');
+    </div>`).join('')
+      : `<div style="text-align:center;color:var(--gray);font-size:12px;padding:20px 16px;line-height:1.8;">특이사항·상담이 있는 날에 메모를 남길 수 있어요</div>`;
+  }
 }
 
 function renderMonthlyLists() {
