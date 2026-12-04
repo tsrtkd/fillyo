@@ -411,7 +411,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <span>📌 이달 주요 행사</span>
         <button onclick="saveMonthEvent()" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:white;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">저장</button>
       </div>
-      <textarea id="taMonthEvent" oninput="monthEventDirtyKey=monthKey(currentDate)" placeholder="이달 주요 행사를 입력하세요... (저장 후 매일 표시)" style="width:100%;border:none;resize:none;font-family:inherit;font-size:12px;line-height:1.7;padding:9px 13px;min-height:52px;max-height:72px;color:var(--text);background:#FAF5FF;"></textarea>
+      <textarea id="taMonthEvent" placeholder="이달 주요 행사를 입력하세요... (저장 후 매일 표시)" style="width:100%;border:none;resize:none;font-family:inherit;font-size:12px;line-height:1.7;padding:9px 13px;min-height:52px;max-height:72px;color:var(--text);background:#FAF5FF;"></textarea>
     </div>
 
     <div class="sec">
@@ -864,6 +864,9 @@ function startApp() {
       ['taEvent','taMtg','taEdu','taCons','mgrIn','mgrRe','mgrOut'].includes(e.target.id)
     )) return;
     isDirty = true;
+  });
+  document.getElementById('taMonthEvent').addEventListener('input', () => {
+    monthEventDirtyKey = monthKey(currentDate);
   });
 }
 
