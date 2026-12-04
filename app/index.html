@@ -411,7 +411,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <span>📌 이달 주요 행사</span>
         <button onclick="saveMonthEvent()" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:white;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">저장</button>
       </div>
-      <textarea id="taMonthEvent" placeholder="이달 주요 행사를 입력하세요... (저장 후 매일 표시)" style="width:100%;border:none;resize:none;font-family:inherit;font-size:12px;line-height:1.7;padding:9px 13px;min-height:52px;max-height:72px;color:var(--text);background:#FAF5FF;"></textarea>
+      <textarea id="taMonthEvent" oninput="monthEventDirtyKey=monthKey(currentDate)" placeholder="이달 주요 행사를 입력하세요... (저장 후 매일 표시)" style="width:100%;border:none;resize:none;font-family:inherit;font-size:12px;line-height:1.7;padding:9px 13px;min-height:52px;max-height:72px;color:var(--text);background:#FAF5FF;"></textarea>
     </div>
 
     <div class="sec">
@@ -757,6 +757,7 @@ let unreadCount    = 0;
 let seenNotifKeys  = new Set();
 let isDirty        = false;
 let _confirmResolve = null;
+let monthEventDirtyKey = null; // 미저장 입력이 있는 달의 monthKey, 없으면 null
 let vehicleNoteTimer = null;
 let _vnLastDateKey   = null;
 let outAddCount    = 0;
@@ -1437,7 +1438,14 @@ function updateMonthStrip() {
   if (sRestEl) sRestEl.textContent = totalRest + '명';
   if (sOutEl)  sOutEl.textContent  = totalOut + '명';
   const meEl = document.getElementById('taMonthEvent');
-  if (meEl) meEl.value = md.monthEvent || '';
+  if (meEl) {
+    if (monthEventDirtyKey && monthEventDirtyKey === mk) {
+      // 같은 달에 미저장 입력 있음 → 덮어쓰지 않음
+    } else {
+      monthEventDirtyKey = null; // 다른 달이면 미저장 상태 초기화
+      meEl.value = md.monthEvent || '';
+    }
+  }
   renderAttStats();
 }
 
@@ -1473,11 +1481,29 @@ window.saveMonthEvent = async () => {
   const mk = monthKey(currentDate);
   if (!monthData[mk]) monthData[mk] = {};
   const val = document.getElementById('taMonthEvent').value;
+  const trimmed = val.trim();
+  const existing = (monthData[mk].monthEvent || '').trim();
+
+  if (!trimmed) {
+    if (existing) {
+      showToast('칸이 비어 있어 저장하지 않았어요');
+    } else {
+      showToast('입력된 내용이 없어요');
+    }
+    return;
+  }
+
   monthData[mk].monthEvent = val;
   if (isOnline) {
-    await set(ref(db, `academies/${academyId}/months/${mk}/monthEvent`), val);
-    showToast('📌 이달 주요 행사 저장 완료!');
+    try {
+      await set(ref(db, `academies/${academyId}/months/${mk}/monthEvent`), val);
+      monthEventDirtyKey = null;
+      showToast('📌 이달 주요 행사 저장 완료!');
+    } catch(e) {
+      showToast('저장 오류: ' + e.message);
+    }
   } else {
+    monthEventDirtyKey = null;
     showToast('📱 로컬 저장됨 (오프라인)');
   }
 };
