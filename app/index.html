@@ -265,6 +265,22 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 .vedit-quick-btn.red{background:#C62828;}
 .vedit-quick-btn.gray{background:#78909C;}
 .vedit-img-preview{width:100%;border-radius:8px;margin-top:8px;}
+.vedit-copy-btn{width:100%;background:#EBF0F8;border:1.5px solid var(--border);border-radius:8px;padding:10px;font-size:13px;font-weight:700;color:var(--blue);cursor:pointer;font-family:inherit;}
+.vedit-copy-btn:active{background:#D6E4F0;}
+.vedit-day-section{border-bottom:2px solid var(--border);}
+.vedit-day-section:last-child{border-bottom:none;}
+.vedit-day-hd{background:#EBF0F8;padding:8px 13px;font-size:14px;font-weight:700;color:var(--blue);}
+@media(min-width:900px){
+  .vedit-pc-wrap{overflow-x:auto;}
+  .vedit-pc-row{display:flex;border-bottom:1px solid var(--border);}
+  .vedit-pc-row:last-child{border-bottom:none;}
+  .vedit-pc-th{font-size:13px;font-weight:700;color:var(--blue);background:#EBF0F8;padding:10px 8px;text-align:center;border-right:1px solid var(--border);flex:1;}
+  .vedit-pc-th:last-child{border-right:none;}
+  .vedit-pc-carlbl{width:50px;min-width:50px;font-size:13px;font-weight:700;color:var(--blue);padding:14px 4px;display:flex;align-items:flex-start;justify-content:center;background:#F8FBFF;border-right:1px solid var(--border);flex-shrink:0;}
+  .vedit-pc-cell{flex:1;padding:8px;border-right:1px solid var(--border);min-width:0;}
+  .vedit-pc-cell:last-child{border-right:none;}
+  .vedit-pc-cell .vehicle-car-inp{min-height:200px;}
+}
 
 /* TO DO LIST */
 .todo-wrap{padding:10px 13px 6px;}
@@ -684,7 +700,9 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
         <span>✏️ 요일별 운행표 편집</span>
         <button onclick="toggleVehicleEdit()" style="background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.3);color:white;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">닫기</button>
       </div>
-      <div class="vedit-tabs" id="vehicleEditTabs"></div>
+      <div style="padding:8px 13px;">
+        <button class="vedit-copy-btn" onclick="copyMonToAllDays()">📋 월요일 내용을 화~금에 복사</button>
+      </div>
       <div id="vehicleEditContent"></div>
       <div style="padding:8px 13px 14px;">
         <button class="save-btn" onclick="saveVehicleSchedule()">💾 저장 (매주 반복 적용)</button>
@@ -1979,8 +1997,9 @@ window.todoEditKeyDown = (event, id) => {
 // ── 차량운행 ──────────────────────────────────────────────────────
 const VEHICLE_DAY_LABELS = ['월요일','화요일','수요일','목요일','금요일'];
 const VEHICLE_DAY_KEYS   = ['mon','tue','wed','thu','fri'];
-let vehicleEditDay  = 'mon';
-let vehicleEditOpen = false;
+let vehicleEditOpen  = false;
+let vehicleDraft     = null;
+let vehicleDraftDirty = false;
 
 function getTodayVehicleKey() {
   const dow = currentDate.getDay();
@@ -2049,49 +2068,87 @@ window.toggleVehicleAcc = (id) => {
   document.getElementById('vtdArrow_' + id)?.classList.toggle('open');
 };
 
-function renderVehicleEditPanel() {
-  const tabsEl = document.getElementById('vehicleEditTabs');
-  if (tabsEl) {
-    tabsEl.innerHTML = VEHICLE_DAY_KEYS.map((dk, i) =>
-      `<button class="vedit-tab${dk === vehicleEditDay ? ' on' : ''}" onclick="selectVehicleDay('${dk}')">${VEHICLE_DAY_LABELS[i].replace('요일','')}</button>`
-    ).join('');
-  }
-  const contentEl = document.getElementById('vehicleEditContent');
-  if (!contentEl) return;
-  const sch = vehicleSchedule[vehicleEditDay] || {};
-  let editHtml = '';
-  for (let c = 1; c <= carCount; c++) {
-    const ck  = 'car' + c;
-    const val = (sch[ck] || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const img = sch[ck + 'Image'] || '';
-    editHtml += `
-    <div class="vehicle-car-row">
-      <span class="vehicle-car-lbl">${c}호차</span>
-      <div>
-        <div class="vedit-quick-row">
-          <button class="vedit-quick-btn blue" onclick="insertVehicleText('${ck}','🔵 ')">🔵 탑승</button>
-          <button class="vedit-quick-btn red"  onclick="insertVehicleText('${ck}','🔴 ')">🔴 하차</button>
-          <button class="vedit-quick-btn gray" onclick="openVehicleImagePicker('${ck}')">📷 사진</button>
-        </div>
-        <textarea class="vehicle-car-inp" id="vedit_${ck}" placeholder="운행 내용 입력...">${val}</textarea>
-        <img id="vedit_${ck}_img" class="vedit-img-preview" src="${img}" style="${img ? '' : 'display:none'}">
-      </div>
-    </div>`;
-  }
-  contentEl.innerHTML = editHtml;
+function _veditEsc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-window.insertVehicleText = (carId, text) => {
-  const ta = document.getElementById('vedit_' + carId);
+function _buildCarCellHTML(dk, c) {
+  const ck  = 'car' + c;
+  const sch = vehicleDraft[dk] || {};
+  const val = _veditEsc(sch[ck] || '');
+  const img = sch[ck + 'Image'] || '';
+  return `<div class="vedit-quick-row">
+      <button class="vedit-quick-btn blue" onclick="insertVehicleText('${dk}','${ck}','\u{1F535} ')">🔵 탑승</button>
+      <button class="vedit-quick-btn red"  onclick="insertVehicleText('${dk}','${ck}','\u{1F534} ')">🔴 하차</button>
+      <button class="vedit-quick-btn gray" onclick="openVehicleImagePicker('${dk}','${ck}')">📷 사진</button>
+    </div>
+    <textarea class="vehicle-car-inp" id="vedit_${dk}_${ck}" placeholder="운행 내용 입력...">${val}</textarea>
+    <img id="vedit_${dk}_${ck}_img" class="vedit-img-preview" src="${img}" style="${img ? '' : 'display:none'}">`;
+}
+
+function _buildMobileSheet() {
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    const dk = VEHICLE_DAY_KEYS[i];
+    html += `<div class="vedit-day-section"><div class="vedit-day-hd">${VEHICLE_DAY_LABELS[i]}</div>`;
+    for (let c = 1; c <= carCount; c++) {
+      html += `<div class="vehicle-car-row"><span class="vehicle-car-lbl">${c}호차</span><div>${_buildCarCellHTML(dk, c)}</div></div>`;
+    }
+    html += '</div>';
+  }
+  return html;
+}
+
+function _buildPCSheet() {
+  let html = '<div class="vedit-pc-wrap"><div class="vedit-pc-row"><div class="vedit-pc-carlbl"></div>';
+  for (let i = 0; i < 5; i++) {
+    html += `<div class="vedit-pc-th">${VEHICLE_DAY_LABELS[i]}</div>`;
+  }
+  html += '</div>';
+  for (let c = 1; c <= carCount; c++) {
+    html += `<div class="vedit-pc-row"><div class="vedit-pc-carlbl">${c}호차</div>`;
+    for (let i = 0; i < 5; i++) {
+      html += `<div class="vedit-pc-cell">${_buildCarCellHTML(VEHICLE_DAY_KEYS[i], c)}</div>`;
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderVehicleEditPanel() {
+  const contentEl = document.getElementById('vehicleEditContent');
+  if (!contentEl) return;
+  contentEl.innerHTML = window.innerWidth >= 900 ? _buildPCSheet() : _buildMobileSheet();
+  contentEl.querySelectorAll('.vehicle-car-inp').forEach(ta => {
+    ta.addEventListener('input', () => { vehicleDraftDirty = true; });
+  });
+}
+
+function collectDraftFromInputs() {
+  if (!vehicleDraft) return;
+  for (let i = 0; i < 5; i++) {
+    const dk = VEHICLE_DAY_KEYS[i];
+    if (!vehicleDraft[dk]) vehicleDraft[dk] = {};
+    for (let c = 1; c <= carCount; c++) {
+      const ck = 'car' + c;
+      const ta = document.getElementById(`vedit_${dk}_${ck}`);
+      if (ta) vehicleDraft[dk][ck] = ta.value;
+    }
+  }
+}
+
+window.insertVehicleText = (dayKey, carId, text) => {
+  const ta = document.getElementById(`vedit_${dayKey}_${carId}`);
   if (!ta) return;
-  const start = ta.selectionStart;
-  const end   = ta.selectionEnd;
+  const start = ta.selectionStart, end = ta.selectionEnd;
   ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
   ta.selectionStart = ta.selectionEnd = start + text.length;
   ta.focus();
+  vehicleDraftDirty = true;
 };
 
-window.openVehicleImagePicker = (carId) => {
+window.openVehicleImagePicker = (dayKey, carId) => {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
@@ -2101,46 +2158,60 @@ window.openVehicleImagePicker = (carId) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const base64 = ev.target.result;
-      if (!vehicleSchedule[vehicleEditDay]) vehicleSchedule[vehicleEditDay] = {};
-      vehicleSchedule[vehicleEditDay][carId + 'Image'] = base64;
-      const img = document.getElementById('vedit_' + carId + '_img');
+      if (!vehicleDraft) return;
+      if (!vehicleDraft[dayKey]) vehicleDraft[dayKey] = {};
+      vehicleDraft[dayKey][carId + 'Image'] = base64;
+      const img = document.getElementById(`vedit_${dayKey}_${carId}_img`);
       if (img) { img.src = base64; img.style.display = 'block'; }
+      vehicleDraftDirty = true;
     };
     reader.readAsDataURL(file);
   };
   input.click();
 };
 
-function saveCurrentEditInputs() {
-  if (!vehicleEditOpen) return;
-  if (!vehicleSchedule[vehicleEditDay]) vehicleSchedule[vehicleEditDay] = {};
-  for (let c = 1; c <= carCount; c++) {
-    const ck = 'car' + c;
-    vehicleSchedule[vehicleEditDay][ck] = document.getElementById('vedit_' + ck)?.value || '';
+window.copyMonToAllDays = () => {
+  if (!vehicleDraft) return;
+  if (!confirm('화~금 입력 내용이 월요일 내용으로 바뀝니다. 계속할까요?')) return;
+  collectDraftFromInputs();
+  const monData = JSON.parse(JSON.stringify(vehicleDraft.mon || {}));
+  for (const dk of ['tue', 'wed', 'thu', 'fri']) {
+    vehicleDraft[dk] = JSON.parse(JSON.stringify(monData));
+    for (let c = 1; c <= carCount; c++) {
+      const ck = 'car' + c;
+      const ta = document.getElementById(`vedit_${dk}_${ck}`);
+      if (ta) ta.value = monData[ck] || '';
+      const imgEl = document.getElementById(`vedit_${dk}_${ck}_img`);
+      if (imgEl) {
+        const src = monData[ck + 'Image'] || '';
+        imgEl.src = src;
+        imgEl.style.display = src ? 'block' : 'none';
+      }
+    }
   }
-}
+  vehicleDraftDirty = true;
+  showToast('복사했어요. 다른 부분만 고친 뒤 저장해주세요');
+};
 
 window.toggleVehicleEdit = () => {
-  vehicleEditOpen = !vehicleEditOpen;
   const panel = document.getElementById('vehicleEditPanel');
   const btn   = document.getElementById('vehicleEditBtn');
-  if (vehicleEditOpen) {
-    const todayKey = getTodayVehicleKey();
-    if (todayKey) vehicleEditDay = todayKey;
+  if (!vehicleEditOpen) {
+    vehicleDraft      = JSON.parse(JSON.stringify(vehicleSchedule));
+    vehicleDraftDirty = false;
+    vehicleEditOpen   = true;
     panel?.classList.add('open');
     if (btn) btn.style.display = 'none';
     renderVehicleEditPanel();
     setTimeout(() => panel?.scrollIntoView({ behavior:'smooth', block:'start' }), 80);
   } else {
+    if (vehicleDraftDirty && !confirm('저장하지 않은 내용이 사라집니다. 닫을까요?')) return;
+    vehicleEditOpen   = false;
+    vehicleDraft      = null;
+    vehicleDraftDirty = false;
     panel?.classList.remove('open');
     if (btn) btn.style.display = '';
   }
-};
-
-window.selectVehicleDay = (dk) => {
-  saveCurrentEditInputs();
-  vehicleEditDay = dk;
-  renderVehicleEditPanel();
 };
 
 function loadVehicleNote() {
@@ -2186,15 +2257,19 @@ window.saveVehicleNote = async () => {
 
 window.saveVehicleSchedule = async () => {
   if (!isOnline) { showToast('오프라인 상태입니다.'); return; }
-  saveCurrentEditInputs();
+  if (!vehicleDraft) return;
+  collectDraftFromInputs();
   try {
-    await set(ref(db, `academies/${academyId}/vehicleSchedule`), vehicleSchedule);
-    showToast('🚗 운행표 저장 완료! 매주 자동 반복됩니다.');
-    vehicleEditOpen = false;
+    await set(ref(db, `academies/${academyId}/vehicleSchedule`), vehicleDraft);
+    vehicleSchedule   = JSON.parse(JSON.stringify(vehicleDraft));
+    vehicleEditOpen   = false;
+    vehicleDraft      = null;
+    vehicleDraftDirty = false;
     document.getElementById('vehicleEditPanel')?.classList.remove('open');
     const btn = document.getElementById('vehicleEditBtn');
     if (btn) btn.style.display = '';
     renderVehicleTodayCard();
+    showToast('🚗 운행표 저장 완료! 매주 자동 반복됩니다.');
   } catch(e) { showToast('저장 오류: ' + e.message); }
 };
 
