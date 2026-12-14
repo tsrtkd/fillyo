@@ -179,14 +179,19 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 
     <!-- ── 학원 정보 ──────────────────────────────────────────────── -->
     <div class="sec-card">
-      <div class="sec-title">🏫 학원 정보</div>
+      <div class="sec-title">🏫 도장 정보</div>
       <div class="field">
-        <label>학원명</label>
-        <input type="text" id="inputAcadName" placeholder="학원명을 입력해주세요">
+        <label>도장명</label>
+        <input type="text" id="inputAcadName" placeholder="도장명을 입력해주세요">
       </div>
       <div class="field">
-        <label>원장명</label>
-        <input type="text" id="inputOwnerName" placeholder="원장님 이름을 입력해주세요">
+        <label>관장명</label>
+        <input type="text" id="inputOwnerName" placeholder="관장님 이름을 입력해주세요">
+      </div>
+      <div class="field">
+        <label>도장 주소</label>
+        <input type="text" id="inputAddress" placeholder="예: 대전광역시 서구 도안동로 77">
+        <div class="field-hint">주소를 입력하면 지원정책에서 우리 지역 공고를 골라 보여드려요</div>
       </div>
       <button class="btn-save btn-full" id="btnSaveAcad" onclick="saveAcademy()">저장</button>
     </div>
@@ -262,7 +267,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
     <div class="modal-sub">정말 탈퇴하시겠습니까?<br>탈퇴 후에는 계정을 복구할 수 없습니다.</div>
     <div id="withdrawSettlement" style="margin-bottom:16px;"></div>
     <div class="modal-warn">
-      <p>탈퇴 즉시 서비스 이용이 중단되며, 업무일지·학원 설정 등 모든 데이터는 실수 탈퇴 복구를 위해 <strong>30일간 보관된 후 영구 삭제</strong>됩니다. 복구를 원하시면 30일 이내에 카카오톡 채널로 연락해주세요.</p>
+      <p>탈퇴 즉시 서비스 이용이 중단되며, 업무일지·도장 설정 등 모든 데이터는 실수 탈퇴 복구를 위해 <strong>30일간 보관된 후 영구 삭제</strong>됩니다. 복구를 원하시면 30일 이내에 카카오톡 채널로 연락해주세요.</p>
       <p id="withdrawSubWarning" style="display:none;margin-top:8px;color:#BF360C;font-weight:700;">⚠️ 탈퇴하면 남은 결제 기간과 관계없이 즉시 이용이 중단됩니다. 남은 기간까지 쓰시려면 '구독 취소'를 먼저 이용해주세요.</p>
     </div>
     <div class="modal-btns">
@@ -382,6 +387,7 @@ onAuthStateChanged(auth, async (user) => {
         const s = acSnap.val();
         document.getElementById('inputAcadName').value  = s.academyName || s.name || '';
         document.getElementById('inputOwnerName').value = s.ownerName || userData.ownerName || '';
+        document.getElementById('inputAddress').value   = s.address || userData.address || '';
       }
       const billingSnap = await get(ref(db, `academies/${currentAcadId}/billing`));
       if (billingSnap.exists()) {
@@ -472,7 +478,7 @@ function renderSubBox(userData) {
           <span class="sub-expiry-date">체험 종료까지</span>
           <span class="sub-dday">D-${trialDaysLeft}</span>
         </div>
-        <div class="sub-free-desc" style="margin-top:8px;">업무일지·줄넘기·승급심사·AI성장리포트를 모두 이용해보세요.</div>
+        <div class="sub-free-desc" style="margin-top:8px;">업무일지·줄넘기·승급심사·AI 성장리포트·슬로우모션·지원정책·직원 관리를 모두 이용해보세요.</div>
         <button onclick="location.href='/pricing/'" style="margin-top:14px;width:100%;background:#0B7B6B;color:white;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;letter-spacing:.2px;box-shadow:0 4px 12px rgba(11,123,107,0.35);transition:opacity .15s;" onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">💳 구독 시작하기</button>
       `;
     } else {
@@ -492,16 +498,17 @@ function renderSubBox(userData) {
 window.saveAcademy = async () => {
   const name      = document.getElementById('inputAcadName').value.trim();
   const ownerName = document.getElementById('inputOwnerName').value.trim();
+  const address   = document.getElementById('inputAddress').value.trim();
 
-  if (!name)      { showToast('학원명을 입력해주세요.', 'err'); return; }
-  if (!currentAcadId) { showToast('학원 정보를 찾을 수 없습니다.', 'err'); return; }
+  if (!name)      { showToast('도장명을 입력해주세요.', 'err'); return; }
+  if (!currentAcadId) { showToast('도장 정보를 찾을 수 없습니다.', 'err'); return; }
 
   const btn = document.getElementById('btnSaveAcad');
   btn.disabled = true; btn.classList.add('loading');
   try {
-    await update(ref(db, `academies/${currentAcadId}/settings`), { academyName: name, name, ownerName });
+    await update(ref(db, `academies/${currentAcadId}/settings`), { academyName: name, name, ownerName, address });
     await update(ref(db, `users/${currentUser.uid}`), { ownerName });
-    showToast('학원 정보가 저장되었습니다.', 'ok');
+    showToast('도장 정보가 저장되었습니다.', 'ok');
   } catch (e) {
     console.error(e);
     showToast('저장 실패: ' + e.message, 'err');
@@ -965,7 +972,7 @@ async function generateContractPDF(data) {
 
 // ── 계약서 다운로드 (마이페이지) ──────────────────────────────────
 window.downloadContractPDF = async function() {
-  if (!currentAcadId) { showToast('학원 정보를 찾을 수 없습니다.', 'err'); return; }
+  if (!currentAcadId) { showToast('도장 정보를 찾을 수 없습니다.', 'err'); return; }
   const btn = document.querySelector('button[onclick="downloadContractPDF()"]');
   if (btn) { btn.disabled = true; btn.textContent = '생성 중...'; }
   try {

@@ -498,7 +498,7 @@
 
     <!-- HERO -->
     <section class="hero">
-      <small>좋은 하루예요, 원장님 👋</small>
+      <small>좋은 하루예요, 관장님 👋</small>
       <h1 id="academyName">불러오는 중...</h1>
       <div class="badge" id="planBadge">🟢 불러오는 중</div>
       <button id="pricingBtn" onclick="location.href='/pricing/'" style="display:none;margin-top:14px;background:#0B7B6B;color:#fff;border:none;border-radius:999px;padding:11px 26px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.3px;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(11,123,107,0.45);" onmouseover="this.style.transform='scale(1.04)'" onmouseout="this.style.transform='scale(1)'">💳 플랜 구독하기</button>
@@ -577,7 +577,7 @@
             <div class="quick-icon bg-green">⚙️</div>
             <div class="quick-text">
               <h4>마이페이지</h4>
-              <p>학원정보 수정 · 구독 관리</p>
+              <p>도장정보 수정 · 구독 관리</p>
             </div>
           </div>
           <div class="arrow">›</div>
@@ -851,7 +851,23 @@ onAuthStateChanged(auth, async (user) => {
     setCardStatus('cardExam',     isPro);
     setCardStatus('cardJumprope', isPro);
     setCardStatus('cardReport',   isPro);
-    // cardSlowmo: 무료 서비스 — 로그인만 되면 항상 이용 가능, setCardStatus 생략
+    // 무료 서비스 (슬로우모션·지원정책): 체험 중이면 '체험중', 그 외 항상 '이용중'
+    function setFreeCardStatus(cardId) {
+      const card = document.getElementById(cardId);
+      if (!card) return;
+      const st = card.querySelector('.status');
+      if (!isAdmin && inTrial) {
+        st.textContent      = '체험중';
+        st.style.background = 'rgba(255,183,3,0.3)';
+        st.style.color      = '#7a5800';
+      } else {
+        st.textContent      = '이용중';
+        st.style.background = 'rgba(76,175,80,0.25)';
+        st.style.color      = '#2e7d32';
+      }
+    }
+    setFreeCardStatus('cardSlowmo');
+    setFreeCardStatus('cardPolicy');
 
   } catch (e) {
     console.error(e);
