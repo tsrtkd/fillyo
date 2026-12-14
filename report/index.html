@@ -160,7 +160,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 <div id="app">
   <header class="hdr">
     <button class="fillyo-icon" onclick="location.href='/dashboard/'">FILLYO</button>
-    <div class="hdr-title"><span id="academyName">학원명</span> · 성장 리포트</div>
+    <div class="hdr-title"><span id="academyName">도장명</span> · 성장 리포트</div>
     <div class="hdr-btns">
       <button class="hdr-btn" id="btnLogout" onclick="doLogout()">로그아웃</button>
     </div>
@@ -716,7 +716,7 @@ onAuthStateChanged(auth, async user => {
     academyId = userData.academyId || null;
 
     if (!academyId) {
-      alert('학원 정보가 없습니다. 관리자에게 문의하세요.');
+      alert('도장 정보가 없습니다. 관리자에게 문의하세요.');
       location.href = '/dashboard/';
       return;
     }

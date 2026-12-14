@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>학원 설정 — FILLYO</title>
+<title>도장 설정 — FILLYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -111,7 +111,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 </div>
 
 <div class="steps">
-  <div class="step-item active" id="si0"><div class="step-dot">1</div><div class="step-label">학원 정보</div></div>
+  <div class="step-item active" id="si0"><div class="step-dot">1</div><div class="step-label">도장 정보</div></div>
   <div class="step-item"        id="si1"><div class="step-dot">2</div><div class="step-label">수업 설정</div></div>
   <div class="step-item"        id="si2"><div class="step-dot">3</div><div class="step-label">완료</div></div>
 </div>
@@ -123,13 +123,13 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
   <!-- STEP 1: 학원 기본 정보 -->
   <div id="step1">
     <div class="sec">
-      <div class="sec-title"><span>🏫</span> 학원 기본 정보</div>
+      <div class="sec-title"><span>🏫</span> 도장 기본 정보</div>
       <div class="field">
-        <label>학원 이름 *</label>
+        <label>도장 이름 *</label>
         <input type="text" id="academyName" placeholder="예: 태사랑 태권도" maxlength="30">
       </div>
       <div class="field">
-        <label>원장 이름 *</label>
+        <label>관장 이름 *</label>
         <input type="text" id="ownerName" placeholder="예: 홍길동" maxlength="20">
       </div>
       <div class="field">
@@ -380,13 +380,13 @@ function validateStep1() {
   const owner = document.getElementById('ownerName').value.trim();
   if (!name) {
     document.getElementById('academyName').classList.add('err');
-    showToast('학원 이름을 입력해주세요.');
+    showToast('도장 이름을 입력해주세요.');
     document.getElementById('academyName').focus();
     return false;
   }
   if (!owner) {
     document.getElementById('ownerName').classList.add('err');
-    showToast('원장 이름을 입력해주세요.');
+    showToast('관장 이름을 입력해주세요.');
     document.getElementById('ownerName').focus();
     return false;
   }
@@ -409,10 +409,10 @@ function buildSummary() {
 
   document.getElementById('completeTitle').textContent = `${name} 설정 완료!`;
   document.getElementById('completeDesc').textContent =
-    `${owner} 원장님, FILLYO 업무일지에 오신 것을 환영합니다.\n아래 내용으로 학원이 설정됩니다.`;
+    `${owner} 관장님, FILLYO 업무일지에 오신 것을 환영합니다.\n아래 내용으로 도장이 설정됩니다.`;
 
   document.getElementById('summaryBody').innerHTML = `
-    <div>🏫 학원명: <strong>${name}</strong></div>
+    <div>🏫 도장명: <strong>${name}</strong></div>
     <div>👤 원장: <strong>${owner}</strong></div>
     <div>🏷️ 유형: <strong>${typeLabel}</strong></div>
     <div>⏰ 부제: <strong>${buCount}부제</strong></div>

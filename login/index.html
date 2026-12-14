@@ -121,7 +121,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--navy);color:var(--te
       <input type="tel" id="signupPhone" placeholder="휴대폰번호 (010-0000-0000)" required>
     </div>
     <div class="field">
-      <label>학원 주소</label>
+      <label>도장 주소</label>
       <input type="text" id="signupAddress" placeholder="예: 서울시 강남구 역삼동 123" required>
     </div>
     <div class="field">
@@ -143,7 +143,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--navy);color:var(--te
         <span><a href="/privacy/" target="_blank">개인정보 수집·이용</a>에 동의합니다 (필수)</span>
       </label>
     </div>
-    <button type="submit" class="btn-submit" id="btnSignup">다음 — 학원 설정</button>
+    <button type="submit" class="btn-submit" id="btnSignup">다음 — 도장 설정</button>
     <div class="err-msg" id="signupErr"></div>
   </form>
 </div>
@@ -286,7 +286,7 @@ window.doSignup = async (e) => {
   }
   if (!address) {
     document.getElementById('signupAddress').classList.add('err');
-    showErr('signupErr', '학원 주소를 입력해주세요.');
+    showErr('signupErr', '도장 주소를 입력해주세요.');
     return;
   }
 
