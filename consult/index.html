@@ -957,7 +957,7 @@ document.addEventListener('click', e => {
   const arrDel=e.target.closest('.arr-del[data-arr]');
   if(arrDel){arrDel.closest('.arr-row').remove();return;}
   const arrAdd=e.target.closest('.arr-add[data-arr]');
-  if(arrAdd){const row=document.createElement('div');row.className='arr-row';row.innerHTML=arrNewRowHTML(arrAdd.dataset.arr);arrAdd.parentElement.insertBefore(row,arrAdd);return;}
+  if(arrAdd){const row=document.createElement('div');row.className='arr-row';if(arrAdd.dataset.arr==='timetable')row.style.cssText='flex-wrap:wrap;gap:4px';row.innerHTML=arrNewRowHTML(arrAdd.dataset.arr);arrAdd.parentElement.insertBefore(row,arrAdd);return;}
 
   const b = e.target.closest('button[data-s]');
   if(b){S.step=+b.dataset.s;render();window.scrollTo({top:0});return;}
