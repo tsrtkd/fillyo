@@ -858,6 +858,10 @@ function _sTT(){
 }
 function _fld(k,label,type='text',note=''){const val=esc(gset(k)||'');const inp=type==='area'?`<textarea id="set_${k}" style="min-height:70px">${val}</textarea>`:`<input type="text" id="set_${k}" value="${val}">`;return`<div><label class="f" for="set_${k}">${label}</label>${inp}${note?`<p class="set-note">${note}</p>`:''}</div>`;}
 
+function _sLifeGuide(){
+  const a=Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[];
+  return`<div class="arr-list" data-arr="lifeGuide">${a.map(r=>{const isCar=r.body==='_carInfo';return`<div class="arr-row" style="align-items:flex-start"><div style="flex:1;display:grid;gap:6px"><input type="text" value="${esc(r.title||'')}" placeholder="항목 이름"><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" data-car-info="1" ${isCar?'checked':''}><span>차량 운행 안내 사용</span></label><textarea placeholder="설명 (비우면 항목 숨김)" ${isCar?'style="display:none" disabled':''}>${esc(isCar?'':r.body||'')}</textarea></div><button class="arr-del" data-arr="lifeGuide">삭제</button></div>`;}).join('')}<button class="arr-add" data-arr="lifeGuide">+ 추가</button></div>`;
+}
 function buildSetBody() {
   const gn=Array.isArray(gset('timetableGroupNames'))?gset('timetableGroupNames'):[];
   const fN=_academyInfo.name?`(없으면 등록 도장명 "${esc(_academyInfo.name)}" 사용)`:'';
@@ -897,7 +901,7 @@ function buildSetBody() {
 </div></details>
 <details class="sset"><summary>생활 안내</summary><div class="sset-body">
   <div><label class="f">성장 확인 추가 내용</label>${_sArr('growthExtra','한 줄 내용')}</div>
-  <div><label class="f">도장 생활 안내 항목</label><p class="set-note">body를 비우면 항목 숨김, _carInfo라고 쓰면 차량 운행 안내로 대체돼요.</p>${_sObj('lifeGuide','항목 이름','설명 (없으면 비워두세요)')}</div>
+  <div><label class="f">도장 생활 안내 항목</label><p class="set-note">설명을 비우면 항목이 숨겨요. 차량 운행 안내를 보여줄 항목은 체크박스를 사용하세요.</p>${_sLifeGuide()}</div>
 </div></details>`;
 }
 
@@ -911,7 +915,7 @@ function _readSetDom() {
   else{s.timetable=Array.isArray(gset('timetable'))?gset('timetable'):[];s.timetableGroups=gset('timetableGroups')||{};}
   const phL=document.querySelector('.arr-list[data-arr="phil"]');s.phil=phL?[...phL.querySelectorAll('.arr-row')].map(row=>{const ins=row.querySelectorAll('input');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||''];}).filter(r=>r[0]):(Array.isArray(gset('phil'))?gset('phil'):[]);
   const psL=document.querySelector('.arr-list[data-arr="parentStories"]');s.parentStories=psL?[...psL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('parentStories'))?gset('parentStories'):[]);
-  const lgL=document.querySelector('.arr-list[data-arr="lifeGuide"]');s.lifeGuide=lgL?[...lgL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[]);
+  const lgL=document.querySelector('.arr-list[data-arr="lifeGuide"]');s.lifeGuide=lgL?[...lgL.querySelectorAll('.arr-row')].map(row=>{const cb=row.querySelector('[data-car-info]');const isCar=cb?.checked;return{title:row.querySelector('input[type=text]')?.value.trim()||'',body:isCar?'_carInfo':(row.querySelector('textarea')?.value.trim()||null)};}).filter(r=>r.title):(Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[]);
   return s;
 }
 function arrNewRowHTML(arrKey) {
@@ -919,7 +923,8 @@ function arrNewRowHTML(arrKey) {
   const del=`<button class="arr-del" data-arr="${arrKey}">삭제</button>`;
   if(arrKey==='timetable'){const gn=Array.isArray(gset('timetableGroupNames'))?gset('timetableGroupNames'):[];const h1=esc(gn[0]||'수업 1'),h2=esc(gn[1]||'수업 2');const checks=GROUPS.map(gr=>{const short=gr.k.replace('유치부 ','유').replace('초등 ','초').replace('학년','').replace('세','');return`<label style="display:flex;align-items:center;gap:3px;font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" data-ttgrp="${esc(gr.k)}"><span>${esc(short)}</span></label>`;}).join('');return`<div style="display:flex;gap:4px;width:100%"><input placeholder="1부" style="width:52px;flex:none"><input placeholder="2:00~3:00" style="flex:1;min-width:100px"><button class="arr-del" data-arr="timetable" style="flex:none">삭제</button></div><div style="display:flex;gap:4px;width:100%"><input placeholder="${h1}" style="flex:1"><input placeholder="${h2}" style="flex:1"></div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:2px 0">${checks}</div>`;}
   if(arrKey==='phil')return`<input type="text" placeholder="제목"><input type="text" placeholder="설명">${del}`;
-  if(arrKey==='parentStories'||arrKey==='lifeGuide')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="${arrKey==='parentStories'?'제목':'항목 이름'}"><textarea placeholder="내용 (없으면 비워두세요)"></textarea></div>${del}`;
+  if(arrKey==='parentStories')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="제목"><textarea placeholder="내용 (없으면 비워두세요)"></textarea></div>${del}`;
+  if(arrKey==='lifeGuide')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="항목 이름"><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" data-car-info="1"><span>차량 운행 안내 사용</span></label><textarea placeholder="설명 (비우면 항목 숨김)"></textarea></div>${del}`;
   return`<input type="text" placeholder="${ph}">${del}`;
 }
 
@@ -1009,27 +1014,36 @@ document.getElementById('setFile').addEventListener('change', async e => {
   const infoEl=document.getElementById('setFileInfo');
   try {
     let data;
-    try{data=JSON.parse(await file.text());}catch(_e){infoEl.innerHTML=`<p class="set-warn">파일 형식이 올바르지 않아요: ${esc(_e.message)}</p>`;e.target.value='';return;}
-    if(typeof data!=='object'||Array.isArray(data)){infoEl.innerHTML=`<p class="set-warn">올바른 도장 설정 파일이 아니에요.</p>`;e.target.value='';return;}
-    // 허용된 키만 추출, 기존 SET을 베이스로 덮어씌움 (코드 실행 방지)
-    const allowedKeys=['name','phone','fee','sibling','uniform','exam','car','coaches','refund','timetable','timetableGroups','pickupLocations','introNameStory','pride','nowFeatures','campActivities','meets','parentStories','lifeGuide','uniformTypesList','timetableGroupNames','slogan','sloganSub','motto','phil','whyFlow','growthExtra'];
+    try{data=JSON.parse(await file.text());}
+    catch(_e){infoEl.innerHTML=`<p class="set-warn">파일을 읽을 수 없어요. JSON 형식이 올바른지 확인해 주세요.</p>`;e.target.value='';return;}
+    if(!data||typeof data!=='object'||Array.isArray(data)){infoEl.innerHTML=`<p class="set-warn">도장 설정 파일 형식이 맞지 않아요. FILLYO에서 내보낸 파일만 쓸 수 있어요.</p>`;e.target.value='';return;}
+    // 허용된 키 + 타입 검증 — 형식이 맞지 않는 항목은 건너뜀
+    const keyTypes={name:'string',phone:'string',fee:'string',sibling:'string',uniform:'string',exam:'string',car:'string',coaches:'string',refund:'string',introNameStory:'string',nowFeatures:'string',slogan:'string',sloganSub:'string',motto:'string',timetable:'array',timetableGroups:'object',timetableGroupNames:'array',pickupLocations:'array',pride:'array',campActivities:'array',meets:'array',parentStories:'array',lifeGuide:'array',uniformTypesList:'array',phil:'array',whyFlow:'array',growthExtra:'array'};
     const preload={};Object.keys(SET).forEach(k=>preload[k]=SET[k]);
-    allowedKeys.forEach(k=>{if(data[k]!==undefined)preload[k]=data[k];});
-    const dname=esc(data.name||'(이름 없음)');
+    const badKeys=[];
+    Object.entries(keyTypes).forEach(([k,t])=>{
+      if(data[k]===undefined)return;
+      const v=data[k];
+      const ok=(t==='string'&&typeof v==='string')||(t==='array'&&Array.isArray(v))||(t==='object'&&v&&typeof v==='object'&&!Array.isArray(v));
+      if(ok)preload[k]=v; else badKeys.push(k);
+    });
+    const dname=esc(preload.name||'(이름 없음)');
     const curName=esc(SET.name||_academyInfo.name||'(이름 없음)');
-    const diff=data.name&&(SET.name||_academyInfo.name)&&data.name!==(SET.name||_academyInfo.name);
+    const diff=preload.name&&(SET.name||_academyInfo.name)&&preload.name!==(SET.name||_academyInfo.name);
+    const badNote=badKeys.length?`<p style="margin:4px 0 0;font-size:12px;color:#b5475a">형식이 맞지 않아 건너뛴 항목: ${esc(badKeys.join(', '))}</p>`:'';
     infoEl.innerHTML=`<div style="padding:10px 12px;border-radius:10px;background:${diff?'#fff1f1':'var(--mint-soft)'}">
       <p style="margin:0 0 2px;font-size:13px;font-weight:700;color:${diff?'#b5475a':'var(--green)'}">${diff?'⚠ 도장 이름이 달라요!':'✓ 파일 불러옴 — 저장 전까지 DB는 바뀌지 않아요'}</p>
       <p style="margin:0;font-size:13px;color:var(--mute)">파일: <b>${dname}</b> / 현재: <b>${curName}</b></p>
-      <p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${esc(file.name)}</p>
+      <p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${esc(file.name)}</p>${badNote}
     </div>`;
     openSetDlg(preload);
-  } catch(err){infoEl.innerHTML=`<p class="set-warn">불러오기 실패: ${esc(err.message)}</p>`;}
+  } catch(err){infoEl.innerHTML=`<p class="set-warn">파일 불러오기에 실패했어요. 다시 시도해 주세요.</p>`;}
   e.target.value='';
 });
 
 const RERENDER=['temper','concern','health','group','exp','ride','pick','agree','healthAgree','careAgree'];
 document.addEventListener('change', e => {
+  if(e.target.dataset.carInfo!==undefined){const ta=e.target.closest('.arr-row')?.querySelector('textarea');if(ta){ta.style.display=e.target.checked?'none':'';ta.disabled=e.target.checked;}return;}
   const t=e.target,k=t.dataset.k; if(!k)return;
   if(t.dataset.toggle){
     S.f[k]=t.checked;
