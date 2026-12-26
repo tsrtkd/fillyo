@@ -186,6 +186,20 @@ pre.sum{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:
 .foot b{color:var(--green);font-size:17px;letter-spacing:.02em}
 #saveStatus{font-size:14px;color:var(--green);font-weight:600}
 #saveStatus.err{color:#b5475a}
+/* settings dialog */
+.sset{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.sset summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;cursor:pointer;font-weight:700;color:var(--green);font-size:15px;user-select:none}
+.sset summary::-webkit-details-marker{display:none}
+.sset summary::after{content:"+";margin-inline-start:auto;font-size:20px;color:var(--mint)}
+.sset[open] summary::after{content:"−"}
+.sset-body{padding:14px;display:grid;gap:12px;border-top:1px solid var(--line)}
+.arr-row{display:flex;gap:6px;align-items:flex-start;margin-bottom:4px}
+.arr-row input,.arr-row textarea{flex:1;min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px}
+.arr-row textarea{min-height:70px;resize:vertical}
+.arr-del{flex:none;min-height:34px;padding:0 10px;border-radius:999px;border:1px solid #f2c6cd;color:#b5475a;background:#fff;cursor:pointer;font-size:13px;margin-top:1px}
+.arr-add{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--green);cursor:pointer;font-size:14px;font-weight:600;margin-top:4px}
+.set-note{font-size:13px;color:var(--mute);margin:2px 0 0}
+.set-warn{color:#b5475a;font-size:13px;padding:8px 12px;background:#fff1f1;border-radius:8px;margin:0}
 </style>
 </head>
 <body>
@@ -208,7 +222,7 @@ pre.sum{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:
       <button class="gear" id="openSet">도장 설정</button>
     </div>
   </div>
-  <p class="slogan">행복한 변화의 시작<small>아이도, 엄마도 행복해지는</small></p>
+  <p class="slogan" id="sloganEl"></p>
 </header>
 <div class="belt" aria-hidden="true"><div id="belt"></div><p id="beltTxt"></p></div>
 </div>
@@ -222,23 +236,24 @@ pre.sum{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:
 </div>
 
 <!-- 도장 설정 -->
-<div class="dlg" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setT"><div>
-  <h2 id="setT" style="font-size:26px;margin-bottom:6px;color:var(--green)">도장 설정</h2>
-  <p style="margin:0 0 4px;color:var(--mute);font-size:14px">설정은 이 도장의 DB에 저장돼요.</p>
-  <p style="margin:0 0 18px;color:var(--mute);font-size:13px">※ 시간표·승차 장소·지도진 소개 등 복잡한 항목은 설정 파일을 불러오세요.</p>
-  <div style="display:grid;gap:14px" id="setFields"></div>
-  <div style="margin-top:16px;padding:14px;background:var(--panel);border-radius:12px">
-    <p style="margin:0 0 10px;font-size:14px;font-weight:700">설정 파일 불러오기</p>
-    <p style="margin:0 0 10px;font-size:13px;color:var(--mute)">JSON 파일을 선택하면 모든 항목이 한 번에 채워져요. 저장하기 전에 도장 이름을 꼭 확인해 주세요.</p>
-    <input type="file" id="setFile" accept=".json" style="display:none">
-    <button class="btn" id="setFileBtn">파일 선택...</button>
-    <span id="setFileName" style="font-size:13px;color:var(--mute);margin-left:8px"></span>
+<div class="dlg" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setT"><div style="max-width:540px;width:100%">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+    <div>
+      <h2 id="setT" style="font-size:24px;margin:0 0 2px;color:var(--green)">도장 설정</h2>
+      <p style="margin:0;font-size:13px;color:var(--mute)">저장 전까지 DB와 상담 화면은 바뀌지 않아요.</p>
+    </div>
+    <div>
+      <input type="file" id="setFile" accept=".json" style="display:none">
+      <button class="btn" id="setFileBtn" style="font-size:14px">파일 불러오기</button>
+    </div>
   </div>
-  <div class="row" style="margin-top:22px">
+  <div id="setFileInfo" style="margin-bottom:10px"></div>
+  <div id="setBody"></div>
+  <div class="row" style="margin-top:16px">
     <button class="btn pri" id="setSave">저장</button>
-    <button class="btn" id="setClose">닫기</button>
+    <button class="btn" id="setClose">닫기 (취소)</button>
   </div>
-  <p id="setMsg" style="margin:10px 0 0;font-size:13px;color:var(--green)"></p>
+  <p id="setMsg" style="margin:8px 0 0;font-size:13px;color:var(--green)"></p>
 </div></div>
 
 <!-- 새 상담 시작 -->
@@ -314,7 +329,11 @@ function withTimeout(promise, ms) {
 // ── 설정 (DB에서 로드, Taesarang 전용 데이터 없음) ────────────────
 let SET = { name:'', phone:'', fee:'', sibling:'', uniform:'', exam:'', car:'', coaches:'', refund:'',
   timetable:[], timetableGroups:{}, pickupLocations:[], introNameStory:'',
-  pride:[], nowFeatures:'', campActivities:[], meets:[], parentStories:[], lifeGuide:[] };
+  pride:[], nowFeatures:'', campActivities:[], meets:[], parentStories:[], lifeGuide:[],
+  uniformTypesList:[],
+  timetableGroupNames:[], slogan:'', sloganSub:'', motto:'', phil:[], whyFlow:[], growthExtra:[] };
+// FILLYO 도장 등록 정보 (SET에 값 없을 때 fallback용)
+let _academyInfo = { name:'', phone:'' };
 
 // ── 세션 (메모리에만, localStorage 사용 안 함) ────────────────────
 let S = { step:0, cust:false, f:{}, recId:null, rosterAdded:false };
@@ -356,7 +375,13 @@ const CONCERN=[
 const concernBody = c => c[1]==='_carInfo' ? (SET.car||'도장 설정에서 차량 운행 안내를 확인하세요.') : c[1];
 const HEALTH=['음식 알레르기','천식','아토피','최근 다친 곳','먹는 약','발달 관련 도움 필요'];
 const RIDE=['차량 이용','부모님 픽업','혼자 걸어서'];
-const PHIL=[['좋은 몸','기초 체력과 태권도의 몸쓰임, 체형 교정'],['좋은 마음','사회성, 단체생활, 상호존중, 도전, 과정의 소중함'],['좋은 습관','마음공부 프로젝트, 인성교육'],['좋은 경험','각종 대회, 체험학습, 도장 교육행사']];
+const PHIL_DEFAULT=[['좋은 몸','기초 체력과 태권도의 몸쓰임, 체형 교정'],['좋은 마음','사회성, 단체생활, 상호존중, 도전, 과정의 소중함'],['좋은 습관','인성교육과 좋은 습관 만들기'],['좋은 경험','각종 대회, 체험학습, 도장 교육행사']];
+const WHY_FLOW_DEFAULT=['부모님이 보내서','친구들이 있어서','사범님이 좋아서','태권도가 좋아서'];
+const GROWTH_EXTRA_DEFAULT=['대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.','매주 인성교육 프로젝트를 해요.'];
+const getPhil=()=>(SET.phil&&SET.phil.length)?SET.phil:PHIL_DEFAULT;
+const getWhyFlow=()=>(SET.whyFlow&&SET.whyFlow.length)?SET.whyFlow:WHY_FLOW_DEFAULT;
+const getGrowthExtra=()=>(SET.growthExtra&&SET.growthExtra.length)?SET.growthExtra:GROWTH_EXTRA_DEFAULT;
+const getMotto=()=>SET.motto||'교육의 질은 교육자의 질을 절대 넘지 못한다';
 const REASONS=['체력·건강','키 성장·체형','자신감','인성·예의','친구·사회성','집중력','방과후 돌봄','품띠·단증','아이가 하고 싶어 해서','형제·친구가 다녀서','대회·시범 도전'];
 const KIDWHY=['멋있어서','친구가 다녀서','형·누나·언니·오빠처럼','강해지고 싶어서','발차기 하고 싶어서','엄마 아빠가 가자고 해서','아직 잘 몰라요'];
 const RESULT=['바로 등록','체험 수업 예약','보류(고민 중)'];
@@ -389,7 +414,7 @@ const grp = () => GROUPS.find(x => x.k === g('group'));
 const kid = () => g('kname') ? esc(g('kname')) : '우리 아이';
 const jo  = (w,a,b) => { const c=String(w).charCodeAt(String(w).length-1); return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b); };
 const kidJ= (a,b) => jo(kid(),a,b);
-const dn  = () => esc(SET.name||'우리 도장');
+const dn  = () => esc(SET.name||_academyInfo.name||'우리 도장');
 const coachRows = () => String(SET.coaches||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]);
 const getPick   = () => [...(SET.pickupLocations||[]), '기타 장소'];
 const getTT     = () => SET.timetable||[];
@@ -454,7 +479,7 @@ coach('안전','알레르기는 간식·행사 때, 천식은 고강도 운동 �
 () => { const gr=grp(); const TT=getTT(); const ttGroups=SET.timetableGroups||{}; const rows=gr?ttGroups[gr.k]||[]:[];
 return head(5,'아이 연령에 맞는 수업이 표에 표시돼요.','아이 나이에 맞는 수업 시간이 표시돼 있어요.')+
 asks(['"다른 학원 끝나는 시간이 어떻게 되세요?"'])+
-(TT.length?`<div class="block"><h3>수련 시간표</h3><div class="scroll"><table class="tt"><thead><tr><th>부</th><th>시간</th><th>3층</th><th>4층</th></tr></thead><tbody>${TT.map((r,i)=>`<tr class="${rows.includes(i)?'fit':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2]||'')}</td><td>${esc(r[3]||'')}</td></tr>`).join('')}</tbody></table></div>${gr?`<p class="note">${esc(gr.k)}에 맞는 수업을 표시했어요.</p>`:''}</div>`:
+(TT.length?`<div class="block"><h3>수련 시간표</h3><div class="scroll"><table class="tt"><thead><tr><th>부</th><th>시간</th><th>${esc((SET.timetableGroupNames&&SET.timetableGroupNames[0])||'수업 1')}</th><th>${esc((SET.timetableGroupNames&&SET.timetableGroupNames[1])||'수업 2')}</th></tr></thead><tbody>${TT.map((r,i)=>`<tr class="${rows.includes(i)?'fit':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2]||'')}</td><td>${esc(r[3]||'')}</td></tr>`).join('')}</tbody></table></div>${gr?`<p class="note">${esc(gr.k)}에 맞는 수업을 표시했어요.</p>`:''}</div>`:
 `<div class="block"><p class="note">도장 설정에서 시간표를 추가해 주세요.</p></div>`)+
 (TT.length?`<div class="block"><h3>다닐 수업</h3>${chips('cls',TT.map(r=>`${r[0]} ${r[1]}`),false)}</div>`:`<div class="block"><label class="f" for="clsTxt">다닐 수업</label>${txt('clsTxt','예: 3부 5:00~5:50')}</div>`)+
 `<div class="block"><h3>오고 가는 방법</h3>${chips('ride',RIDE,false)}</div>
@@ -469,7 +494,7 @@ ${gr?`<section><b>${esc(gr.k)} 수업 비율</b>${ratio(gr)}<ul class="offer">${
 ${arr('hopes').length||g('hopeOne')?`<section><b>부모님이 바라는 모습</b><ul>${arr('hopes').map(h=>`<li>${esc(h)}</li>`).join('')}${g('hopeOne')?`<li>${esc(g('hopeOne'))}</li>`:''}</ul></section>`:''}
 ${t.length?`<section><b>${kid()}에게는 이렇게 가르쳐요</b><ul>${t.map(x=>`<li>${esc(x[2])}</li>`).join('')}</ul></section>`:''}
 ${arr('likes').length?`<section><b>${kidJ('이','가')} 좋아하는 것으로 시작해요</b>${esc(arr('likes').join(', '))}</section>`:''}
-<section><b>이렇게 성장을 확인해요</b><ul><li>대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.</li><li>매주 인성교육 프로젝트를 해요.</li></ul></section>
+<section><b>이렇게 성장을 확인해요</b><ul>${getGrowthExtra().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
 </article>`+
 (S.cust?'':`<div class="block coach"><b>설명한 것 체크</b>${chips('progDone',['시작 이유','수업 비율','기질별 지도 방법','심사와 성장 확인'])}</div>`); },
 
@@ -507,7 +532,7 @@ ${g('ride')==='차량 이용'?`<div class="grid2"><div><span class="f">승차 �
 <section class="reg coach plain"><h3>결제</h3>
 <div class="block"><span class="f">등록 기간</span>${chips('months',MONTHS,false)}</div>
 <div class="block"><span class="f">결제 방법</span>${chips('payMethod',PAY,false)}</div>
-<div class="grid2"><div><label class="f" for="payDate">결제일</label>${txt('payDate','','date')}</div><div><label class="f" for="payAmt">결제 금액</label>${txt('payAmt','예: 160,000원')}</div></div></section>
+<div class="grid2"><div><label class="f" for="payDate">결제일</label>${txt('payDate','','date')}</div><div><label class="f" for="payAmt">결제 금액</label>${txt('payAmt','예: 150,000원')}</div></div></section>
 <section class="reg"><h3>동의와 확인</h3><div class="agrees">${AGREE.map((a,i)=>{
   const isCar=a[0].includes('차량');
   if(isCar&&g('ride')!=='차량 이용')return '';
@@ -564,7 +589,7 @@ const recIntro = () => {
 // INTRO는 렌더 시점에 SET을 반영하도록 함수로 정의
 const getINTRO = () => {
   const sections = [
-    ['phil','교육 철학',['체력·건강','친구·사회성','인성·예의','집중력'],()=>`<p class="motto">교육의 질은 교육자의 질을 절대 넘지 못한다</p><ul class="phil">${PHIL.map(p=>`<li><b>${p[0]}</b>${p[1]}</li>`).join('')}</ul><p class="q" style="margin:18px 0 8px">태권도장에 오는 이유가 이렇게 바뀌어 가요</p><ol class="why">${['부모님이 보내서','친구들이 있어서','사범님이 좋아서','태권도가 좋아서'].map(x=>`<li>${x}</li>`).join('')}</ol>`],
+    ['phil','교육 철학',['체력·건강','친구·사회성','인성·예의','집중력'],()=>`${getMotto()?`<p class="motto">${esc(getMotto())}</p>`:''}<ul class="phil">${getPhil().map(p=>`<li><b>${esc(p[0])}</b>${esc(p[1])}</li>`).join('')}</ul>${getWhyFlow().length?`<p class="q" style="margin:18px 0 8px">태권도장에 오는 이유가 이렇게 바뀌어 가요</p><ol class="why">${getWhyFlow().map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`],
     ['dir','연령별 교육 방향',['체력·건강','키 성장·체형','방과후 돌봄','집중력'],()=>`${GROUPS.map(gr=>`<div class="dirrow ${g('group')===gr.k?'me':''}"><b>${esc(gr.k)}${g('group')===gr.k?' (우리 아이)':''}</b>${ratio(gr)}<p>${gr.offer.join(', ')}</p></div>`).join('')}`],
     ['course','교육과정과 심사',['품띠·단증','자신감','대회·시범 도전'],()=>`<p>${dn()}의 교육은 <b>대한태권도협회 표준교육과정</b>을 따라요. 유급자·유품자 과정으로 나뉘고, 정기 승급심사로 성장을 확인해요.</p>`],
     ['char',(SET.name||'도장')+'의 인성교육',['인성·예의','친구·사회성','집중력'],()=>`<dl class="intro"><dt>대한태권도협회 인성교육 워크북</dt><dd>교육부 우수 인성교육 프로그램 인증.</dd><dt>직접 경험하며 배우는 인성교육</dt><dd>대회, 품새 단체전, 시범 경연, 상호존중 운동처럼 몸으로 느끼며 배워요.</dd></dl>`],
@@ -599,7 +624,7 @@ coach('도장 생활 안내','특히 "결석과 연락", "아이가 힘들다고
   }
   return `<section><h3>${title}</h3>${body}</section>`;
 }).join('')}</div>
-${SET.phone?`<p class="contact">언제든 연락 주세요. <b>${dn()} ${esc(SET.phone)}</b></p>`:''}
+${(SET.phone||_academyInfo.phone)?`<p class="contact">언제든 연락 주세요. <b>${dn()} ${esc(SET.phone||_academyInfo.phone)}</b></p>`:''}
 ${S.cust?'':`<div class="block coach" style="margin-top:24px"><b>안내한 것 체크</b>${chips('lifeDone',getLife().map(l=>l.title))}</div>`}`;
 
 const VIEWS = [V0[0], vWhy, V0[1], V0[2], vIntro, V0[3], V0[4], V0[5], V0[6], V0[7], V0[8], V0[9], vLife, V0[10]];
@@ -671,7 +696,9 @@ function render() {
   document.body.classList.toggle('cust',S.cust);
   document.getElementById('mCoach').setAttribute('aria-pressed',!S.cust);
   document.getElementById('mCust').setAttribute('aria-pressed',S.cust);
-  document.getElementById('brand').textContent=SET.name||'내 도장';
+  document.getElementById('brand').textContent=SET.name||_academyInfo.name||'내 도장';
+  const sl=document.getElementById('sloganEl');
+  if(sl){const s=SET.slogan||'';const ss=SET.sloganSub||'';sl.innerHTML=s?`${esc(s)}${ss?`<small>${esc(ss)}</small>`:''}`:'';}
   stepsEl.innerHTML=(S.cust?CSTEPS:STEPS).map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'on':''}" ${i===S.step?'aria-current="step"':''}><b>${i+1}</b><span>${t}</span></button></li>`).join('');
   view.innerHTML=VIEWS[S.step]()+`<div class="pager">${S.step>0?`<button class="btn" data-s="${S.step-1}">이전</button>`:'<span></span>'}${S.step<STEPS.length-1?`<button class="btn pri" data-s="${S.step+1}">다음: ${M(STEPS,CSTEPS)[S.step+1]}</button>`:''}</div>`;
   renderNav();
@@ -813,20 +840,95 @@ async function confirmAddStudent(force=false) {
 function showAddWarn(msg){ const w=document.getElementById('addStudentWarn'); w.textContent=msg; w.style.display='block'; }
 
 // ── 설정 저장 ─────────────────────────────────────────────────────
-const SETF = [['name','도장 이름'],['phone','도장 연락처'],['fee','교육비'],['sibling','형제 할인'],['uniform','도복'],['exam','승급심사비'],['car','차량 운행 안내','area'],['coaches','지도진 (한 줄에 한 명: 이름 | 소개)','area'],['refund','환불 규정','area']];
-async function saveSettings() {
-  try {
-    SETF.forEach(([k])=>SET[k]=(document.getElementById('set_'+k)||{}).value?.trim()??SET[k]);
-    await set(ref(db,`academies/${academyId}/settings/consult`), SET);
-    document.getElementById('setMsg').textContent='저장됐어요.';
-    document.getElementById('brand').textContent=SET.name||'내 도장';
-    render();
-  } catch(e) { document.getElementById('setMsg').textContent='저장 실패: '+e.message; }
+let _setSource = null;
+const gset = k => { const v=_setSource!==null&&_setSource[k]!==undefined?_setSource[k]:SET[k]; return v!==undefined?v:SET[k]; };
+
+function _arrRow(arrKey,inner){return `<div class="arr-row">${inner}<button class="arr-del" data-arr="${arrKey}">삭제</button></div>`;}
+function _sArr(arrKey,ph){const a=Array.isArray(gset(arrKey))?gset(arrKey):[];return`<div class="arr-list" data-arr="${arrKey}">${a.map(v=>_arrRow(arrKey,`<input type="text" value="${esc(String(v||''))}" placeholder="${esc(ph)}">`)).join('')}<button class="arr-add" data-arr="${arrKey}">+ 추가</button></div>`;}
+function _sPair(arrKey,ph1,ph2){const a=Array.isArray(gset(arrKey))?gset(arrKey):[];return`<div class="arr-list" data-arr="${arrKey}">${a.map(r=>_arrRow(arrKey,`<input type="text" value="${esc(r[0]||'')}" placeholder="${esc(ph1)}"><input type="text" value="${esc(r[1]||'')}" placeholder="${esc(ph2)}">`)).join('')}<button class="arr-add" data-arr="${arrKey}">+ 추가</button></div>`;}
+function _sObj(arrKey,ph1,ph2){const a=Array.isArray(gset(arrKey))?gset(arrKey):[];return`<div class="arr-list" data-arr="${arrKey}">${a.map(r=>`<div class="arr-row" style="align-items:flex-start"><div style="flex:1;display:grid;gap:6px"><input type="text" value="${esc(r.title||'')}" placeholder="${esc(ph1)}"><textarea placeholder="${esc(ph2)}">${esc(r.body||'')}</textarea></div><button class="arr-del" data-arr="${arrKey}">삭제</button></div>`).join('')}<button class="arr-add" data-arr="${arrKey}">+ 추가</button></div>`;}
+function _sTT(){const rows=Array.isArray(gset('timetable'))?gset('timetable'):[];const gn=Array.isArray(gset('timetableGroupNames'))?gset('timetableGroupNames'):[];const h1=esc(gn[0]||'수업 1'),h2=esc(gn[1]||'수업 2');return`<div class="arr-list" data-arr="timetable">${rows.map(r=>`<div class="arr-row"><input value="${esc(r[0]||'')}" placeholder="1부" style="width:52px;flex:none"><input value="${esc(r[1]||'')}" placeholder="2:00~3:00" style="flex:2"><input value="${esc(r[2]||'')}" placeholder="${h1}" style="flex:3"><input value="${esc(r[3]||'')}" placeholder="${h2}" style="flex:3"><button class="arr-del" data-arr="timetable">삭제</button></div>`).join('')}<button class="arr-add" data-arr="timetable">+ 행 추가</button></div>`;}
+function _fld(k,label,type='text',note=''){const val=esc(gset(k)||'');const inp=type==='area'?`<textarea id="set_${k}" style="min-height:70px">${val}</textarea>`:`<input type="text" id="set_${k}" value="${val}">`;return`<div><label class="f" for="set_${k}">${label}</label>${inp}${note?`<p class="set-note">${note}</p>`:''}</div>`;}
+
+function buildSetBody() {
+  const gn=Array.isArray(gset('timetableGroupNames'))?gset('timetableGroupNames'):[];
+  const fN=_academyInfo.name?`(없으면 등록 도장명 "${esc(_academyInfo.name)}" 사용)`:'';
+  const fP=_academyInfo.phone?`(없으면 등록 전화번호 "${esc(_academyInfo.phone)}" 사용)`:'';
+  return `
+<details class="sset" open><summary>기본 정보</summary><div class="sset-body">
+  ${_fld('name','도장 이름','text',fN)}
+  ${_fld('phone','도장 연락처','text',fP)}
+  ${_fld('slogan','슬로건','text','예: 행복한 변화의 시작')}
+  ${_fld('sloganSub','슬로건 부제','text','예: 아이도, 엄마도 행복해지는')}
+</div></details>
+<details class="sset"><summary>비용</summary><div class="sset-body">
+  ${_fld('fee','교육비')}
+  ${_fld('sibling','형제 할인')}
+  ${_fld('uniform','도복 안내 문구')}
+  <div><label class="f">도복 종류 목록</label>${_sArr('uniformTypesList','도복 종류 (예: 참도복 35,000원)')}</div>
+  ${_fld('exam','승급심사비')}
+  ${_fld('refund','환불 규정','area')}
+</div></details>
+<details class="sset"><summary>수업·차량</summary><div class="sset-body">
+  <div><label class="f">시간표 그룹 이름</label><div class="arr-row"><input type="text" id="set_ttg0" value="${esc(gn[0]||'')}" placeholder="수업 1 이름 (예: 3층)"><input type="text" id="set_ttg1" value="${esc(gn[1]||'')}" placeholder="수업 2 이름 (예: 4층)"></div></div>
+  <div><label class="f">시간표</label>${_sTT()}</div>
+  ${_fld('car','차량 운행 안내','area')}
+  <div><label class="f">승차 장소</label>${_sArr('pickupLocations','장소 (예: 수미초)')}</div>
+</div></details>
+<details class="sset"><summary>도장 소개</summary><div class="sset-body">
+  ${_fld('introNameStory','도장 이름의 뜻','area')}
+  ${_fld('motto','교육 철학 모토')}
+  <div><label class="f">교육 철학 항목</label>${_sPair('phil','제목 (예: 좋은 몸)','설명 (예: 기초 체력)')}</div>
+  <div><label class="f">도장에 오는 이유의 변화</label>${_sArr('whyFlow','단계 (예: 사범님이 좋아서)')}</div>
+  ${_fld('coaches','지도진 (한 줄에 한 명: 이름 | 소개)','area')}
+  <div><label class="f">도장 자랑거리</label>${_sArr('pride','자랑거리 한 줄')}</div>
+  ${_fld('nowFeatures','현재 특징 소개','area')}
+  <div><label class="f">대회·행사</label>${_sArr('meets','대회·행사명')}</div>
+  <div><label class="f">체험활동</label>${_sArr('campActivities','체험활동')}</div>
+  <div><label class="f">부모님 이야기</label>${_sObj('parentStories','제목 (따옴표 없이)','내용')}</div>
+</div></details>
+<details class="sset"><summary>생활 안내</summary><div class="sset-body">
+  <div><label class="f">성장 확인 추가 내용</label>${_sArr('growthExtra','한 줄 내용')}</div>
+  <div><label class="f">도장 생활 안내 항목</label><p class="set-note">body를 비우면 항목 숨김, _carInfo라고 쓰면 차량 운행 안내로 대체돼요.</p>${_sObj('lifeGuide','항목 이름','설명 (없으면 비워두세요)')}</div>
+</div></details>`;
 }
-function openSetDlg() {
-  document.getElementById('setFields').innerHTML=SETF.map(([k,l,t])=>`<div><label class="f" for="set_${k}">${l}</label>${t==='area'?`<textarea id="set_${k}">${esc(SET[k])}</textarea>`:`<input type="text" id="set_${k}" value="${esc(SET[k])}">`}</div>`).join('');
+
+function _readSetDom() {
+  const s={};
+  ['name','phone','fee','sibling','uniform','exam','refund','car','coaches','introNameStory','nowFeatures','slogan','sloganSub','motto'].forEach(k=>{const el=document.getElementById('set_'+k);if(el)s[k]=el.value.trim();});
+  s.timetableGroupNames=[(document.getElementById('set_ttg0')||{}).value?.trim()||'',(document.getElementById('set_ttg1')||{}).value?.trim()||''].filter(Boolean);
+  ['uniformTypesList','pickupLocations','pride','campActivities','meets','whyFlow','growthExtra'].forEach(k=>{const list=document.querySelector(`.arr-list[data-arr="${k}"]`);s[k]=list?[...list.querySelectorAll('.arr-row input')].map(i=>i.value.trim()).filter(Boolean):(Array.isArray(gset(k))?gset(k):[]);});
+  const ttL=document.querySelector('.arr-list[data-arr="timetable"]');s.timetable=ttL?[...ttL.querySelectorAll('.arr-row')].map(row=>{const ins=row.querySelectorAll('input');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||'',ins[2]?.value.trim()||'',ins[3]?.value.trim()||''];}).filter(r=>r[0]||r[1]):(Array.isArray(gset('timetable'))?gset('timetable'):[]);
+  const phL=document.querySelector('.arr-list[data-arr="phil"]');s.phil=phL?[...phL.querySelectorAll('.arr-row')].map(row=>{const ins=row.querySelectorAll('input');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||''];}).filter(r=>r[0]):(Array.isArray(gset('phil'))?gset('phil'):[]);
+  const psL=document.querySelector('.arr-list[data-arr="parentStories"]');s.parentStories=psL?[...psL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('parentStories'))?gset('parentStories'):[]);
+  const lgL=document.querySelector('.arr-list[data-arr="lifeGuide"]');s.lifeGuide=lgL?[...lgL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[]);
+  s.timetableGroups=gset('timetableGroups')||{};
+  return s;
+}
+function arrNewRowHTML(arrKey) {
+  const ph={uniformTypesList:'도복 종류',pickupLocations:'장소',pride:'자랑거리',campActivities:'체험 활동',meets:'대회·행사명',whyFlow:'단계',growthExtra:'내용'}[arrKey]||'항목';
+  const del=`<button class="arr-del" data-arr="${arrKey}">삭제</button>`;
+  if(arrKey==='timetable')return`<input placeholder="1부" style="width:52px;flex:none"><input placeholder="2:00~3:00" style="flex:2"><input placeholder="수업 1" style="flex:3"><input placeholder="수업 2" style="flex:3">${del}`;
+  if(arrKey==='phil')return`<input type="text" placeholder="제목"><input type="text" placeholder="설명">${del}`;
+  if(arrKey==='parentStories'||arrKey==='lifeGuide')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="${arrKey==='parentStories'?'제목':'항목 이름'}"><textarea placeholder="내용 (없으면 비워두세요)"></textarea></div>${del}`;
+  return`<input type="text" placeholder="${ph}">${del}`;
+}
+
+async function saveSettings() {
+  const s=_readSetDom();
+  try {
+    Object.assign(SET,s);
+    await withTimeout(set(ref(db,`academies/${academyId}/settings/consult`),SET),10000);
+    _setSource=null;
+    document.getElementById('setMsg').textContent='저장됐어요.';
+    render();
+  } catch(e){document.getElementById('setMsg').textContent='저장 실패: '+e.message;}
+}
+function openSetDlg(preload=null) {
+  _setSource=preload;
   document.getElementById('setMsg').textContent='';
-  document.getElementById('setFileName').textContent='';
+  if(!preload)document.getElementById('setFileInfo').innerHTML='';
+  document.getElementById('setBody').innerHTML=buildSetBody();
   document.getElementById('setDlg').classList.add('open');
 }
 
@@ -836,6 +938,12 @@ function todayStr(){const d=new Date();return `${d.getFullYear()}-${String(d.get
 // ── 이벤트 핸들러 ─────────────────────────────────────────────────
 const msg = t => { _statusText=t; _statusErr=false; const c=document.getElementById('saveStatus'); if(c){c.textContent=t;c.className='';} };
 document.addEventListener('click', e => {
+  // 설정 배열 삭제·추가
+  const arrDel=e.target.closest('.arr-del[data-arr]');
+  if(arrDel){arrDel.closest('.arr-row').remove();return;}
+  const arrAdd=e.target.closest('.arr-add[data-arr]');
+  if(arrAdd){const row=document.createElement('div');row.className='arr-row';row.innerHTML=arrNewRowHTML(arrAdd.dataset.arr);arrAdd.parentElement.insertBefore(row,arrAdd);return;}
+
   const b = e.target.closest('button[data-s]');
   if(b){S.step=+b.dataset.s;render();window.scrollTo({top:0});return;}
   const ld = e.target.closest('[data-load]');
@@ -874,7 +982,7 @@ document.addEventListener('click', e => {
   if(id==='dlgNo')document.getElementById('dlg').classList.remove('open');
   if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
   if(id==='openSet')openSetDlg();
-  if(id==='setClose')document.getElementById('setDlg').classList.remove('open');
+  if(id==='setClose'){_setSource=null;document.getElementById('setDlg').classList.remove('open');}
   if(id==='setSave')saveSettings();
   if(id==='setFileBtn')document.getElementById('setFile').click();
   if(id==='consentYes'){
@@ -888,15 +996,25 @@ document.addEventListener('click', e => {
 
 document.getElementById('setFile').addEventListener('change', async e => {
   const file=e.target.files[0]; if(!file)return;
+  const infoEl=document.getElementById('setFileInfo');
   try {
-    const text=await file.text(); const data=JSON.parse(text);
-    const dname=data.name||'(이름 없음)';
-    if(!confirm(`"${dname}" 도장에 설정을 불러옵니다. 현재 설정을 덮어씁니다. 계속하시겠습니까?`))return;
-    const allowedKeys=['name','phone','fee','sibling','uniform','exam','car','coaches','refund','timetable','timetableGroups','pickupLocations','introNameStory','pride','nowFeatures','campActivities','meets','parentStories','lifeGuide','uniformTypesList'];
-    allowedKeys.forEach(k=>{if(data[k]!==undefined)SET[k]=data[k];});
-    document.getElementById('setFileName').textContent=file.name+' 불러옴';
-    openSetDlg();
-  } catch(err){ alert('파일 형식이 올바르지 않아요: '+err.message); }
+    let data;
+    try{data=JSON.parse(await file.text());}catch(_e){infoEl.innerHTML=`<p class="set-warn">파일 형식이 올바르지 않아요: ${esc(_e.message)}</p>`;e.target.value='';return;}
+    if(typeof data!=='object'||Array.isArray(data)){infoEl.innerHTML=`<p class="set-warn">올바른 도장 설정 파일이 아니에요.</p>`;e.target.value='';return;}
+    // 허용된 키만 추출, 기존 SET을 베이스로 덮어씌움 (코드 실행 방지)
+    const allowedKeys=['name','phone','fee','sibling','uniform','exam','car','coaches','refund','timetable','timetableGroups','pickupLocations','introNameStory','pride','nowFeatures','campActivities','meets','parentStories','lifeGuide','uniformTypesList','timetableGroupNames','slogan','sloganSub','motto','phil','whyFlow','growthExtra'];
+    const preload={};Object.keys(SET).forEach(k=>preload[k]=SET[k]);
+    allowedKeys.forEach(k=>{if(data[k]!==undefined)preload[k]=data[k];});
+    const dname=esc(data.name||'(이름 없음)');
+    const curName=esc(SET.name||_academyInfo.name||'(이름 없음)');
+    const diff=data.name&&(SET.name||_academyInfo.name)&&data.name!==(SET.name||_academyInfo.name);
+    infoEl.innerHTML=`<div style="padding:10px 12px;border-radius:10px;background:${diff?'#fff1f1':'var(--mint-soft)'}">
+      <p style="margin:0 0 2px;font-size:13px;font-weight:700;color:${diff?'#b5475a':'var(--green)'}">${diff?'⚠ 도장 이름이 달라요!':'✓ 파일 불러옴 — 저장 전까지 DB는 바뀌지 않아요'}</p>
+      <p style="margin:0;font-size:13px;color:var(--mute)">파일: <b>${dname}</b> / 현재: <b>${curName}</b></p>
+      <p style="margin:4px 0 0;font-size:12px;color:var(--mute)">${esc(file.name)}</p>
+    </div>`;
+    openSetDlg(preload);
+  } catch(err){infoEl.innerHTML=`<p class="set-warn">불러오기 실패: ${esc(err.message)}</p>`;}
   e.target.value='';
 });
 
@@ -946,6 +1064,12 @@ onAuthStateChanged(auth, async user => {
     document.getElementById('blockedDiv').style.display='flex';
     return;
   }
+
+  // 도장 기본 정보 로드 (fallback용)
+  try {
+    const aiSnap=await get(ref(db,`academies/${academyId}`));
+    if(aiSnap.exists()){const ai=aiSnap.val();_academyInfo.name=ai.name||'';_academyInfo.phone=ai.phone||'';}
+  } catch(_e){}
 
   // 설정 로드
   const setSnap=await get(ref(db,`academies/${academyId}/settings/consult`));
