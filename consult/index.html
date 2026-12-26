@@ -648,10 +648,16 @@ function render() {
 // ── 저장 ─────────────────────────────────────────────────────────
 function buildRecordData() {
   const f = {...S.f};
-  // 건강 정보: 동의 없거나 미등록이면 제거
   const healthOk = g('healthAgree') && g('result')==='바로 등록';
-  if(!healthOk) { delete f.health; delete f.healthMemo; }
-  delete f.healthAgree;  // 동의 여부는 별도 필드로 저장하지 않음
+  if(!healthOk) {
+    delete f.health; delete f.healthMemo;
+    delete f.healthAgree; delete f.healthAgreeDate;
+  } else if(!f.healthAgreeDate) {
+    f.healthAgreeDate = new Date().toISOString();
+  }
+  const careOk = g('careAgree') && g('result')==='바로 등록';
+  if(!careOk) { delete f.careMemo; delete f.careAgree; delete f.careAgreeDate; }
+  else if(!f.careAgreeDate) { f.careAgreeDate = new Date().toISOString(); }
   return f;
 }
 async function doSaveRecord() {
@@ -661,11 +667,13 @@ async function doSaveRecord() {
     const f = buildRecordData();
     const rec = { savedAt: new Date().toISOString(), f };
     if(S.recId) {
+      const existing = consultRecords[S.recId];
+      if(existing?.rosterStudentId) rec.rosterStudentId = existing.rosterStudentId;
       await set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec);
     } else {
       const newRef = push(ref(db,`academies/${academyId}/consult/records`));
       await set(newRef, rec);
-      S.recId = newRef.key;  // 성공 후에만 설정
+      S.recId = newRef.key;
     }
     if(statusEl) { statusEl.textContent='저장됨'; statusEl.className=''; }
     render();
@@ -820,7 +828,11 @@ document.getElementById('setFile').addEventListener('change', async e => {
 const RERENDER=['temper','concern','health','group','exp','ride','pick','agree'];
 document.addEventListener('change', e => {
   const t=e.target,k=t.dataset.k; if(!k)return;
-  if(t.dataset.toggle){ S.f[k]=t.checked; }
+  if(t.dataset.toggle){
+    S.f[k]=t.checked;
+    if(k==='healthAgree' && !t.checked){ delete S.f.health; delete S.f.healthMemo; delete S.f.healthAgreeDate; }
+    if(k==='careAgree'  && !t.checked){ delete S.f.careMemo; delete S.f.careAgreeDate; }
+  }
   else if(t.type==='checkbox'){const a=arr(k).filter(x=>x!==t.dataset.v);if(t.checked)a.push(t.dataset.v);S.f[k]=a;}
   else if(t.type==='radio')S.f[k]=t.dataset.v;
   else return;
