@@ -297,7 +297,7 @@ pre.sum{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, get, set, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, get, set, update, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const FB_CONFIG = {
   apiKey:            "AIzaSyBL5lQr2VIPK9caokm90g4_eQIkA8EXjqE",
@@ -320,6 +320,7 @@ let delArm = null;
 let pendingSaveFn = null; // 개인정보 동의 후 실행할 저장 함수
 let _saving = false;
 let _adding = false;
+let _pendingStudentRef = null; // 중복 추가 방지용 — 성공 전까지 같은 키 재사용
 let _statusText = '', _statusErr = false;
 
 function withTimeout(promise, ms) {
@@ -740,8 +741,8 @@ async function doSaveRecord() {
       await withTimeout(set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec), 10000);
     } else {
       const newRef = push(ref(db,`academies/${academyId}/consult/records`));
+      S.recId = newRef.key; // await 전에 먼저 저장 — 타임아웃 후 재시도 시 같은 키 사용
       await withTimeout(set(newRef, rec), 10000);
-      S.recId = newRef.key;
     }
     // 동의 날짜를 S.f에 반영해 재저장 시 날짜가 갱신되지 않도록 보존
     if(f.healthAgreeDate && !S.f.healthAgreeDate) S.f.healthAgreeDate = f.healthAgreeDate;
@@ -804,31 +805,27 @@ async function confirmAddStudent(force=false) {
     document.getElementById('addStudentDupActions').style.display='flex';
     return;
   }
+  // 타임아웃 후 재시도 시 같은 키 사용 — 미리 생성해 두고 성공 전까지 보존
+  if(!_pendingStudentRef)
+    _pendingStudentRef = push(ref(db,`academies/${academyId}/exam/students`));
   _adding = true;
   document.getElementById('addStudentDupActions').style.display='none';
   try {
     if(S.recId) {
       const freshSnap = await withTimeout(get(ref(db,`academies/${academyId}/consult/records/${S.recId}`)), 10000);
       if(freshSnap.exists() && freshSnap.val().rosterStudentId) {
-        S.rosterAdded=true;
+        S.rosterAdded=true; _pendingStudentRef=null;
         document.getElementById('addStudentDlg').classList.remove('open');
         render(); return;
       }
     }
-    const newRef = push(ref(db,`academies/${academyId}/exam/students`));
     const studentData = {name,age,belt,grade:'',school,parentPhone:phone,joinDate:jDate||todayStr()};
-    await withTimeout(set(newRef, studentData), 10000);
-    if(S.recId) {
-      try {
-        await withTimeout(set(ref(db,`academies/${academyId}/consult/records/${S.recId}/rosterStudentId`),newRef.key), 10000);
-      } catch(e2) {
-        await remove(newRef).catch(()=>{});
-        showAddWarn('상담 기록 연결 실패. 추가되지 않았어요. 다시 시도해 주세요.');
-        return;
-      }
-    }
-    students[newRef.key]=studentData;
-    S.rosterAdded=true;
+    // 수련생 추가 + 상담 기록 연결을 단일 원자적 write로 처리
+    const writes={[`academies/${academyId}/exam/students/${_pendingStudentRef.key}`]:studentData};
+    if(S.recId) writes[`academies/${academyId}/consult/records/${S.recId}/rosterStudentId`]=_pendingStudentRef.key;
+    await withTimeout(update(ref(db), writes), 10000);
+    students[_pendingStudentRef.key]=studentData;
+    S.rosterAdded=true; _pendingStudentRef=null;
     document.getElementById('addStudentDlg').classList.remove('open');
     render();
   } catch(e) {
@@ -949,7 +946,7 @@ document.addEventListener('click', e => {
   const ld = e.target.closest('[data-load]');
   if(ld){
     const id=ld.dataset.load; const r=consultRecords[id];
-    if(r){S={step:STEPS.length-1,cust:false,f:JSON.parse(JSON.stringify(r.f||{})),recId:id,rosterAdded:!!r.rosterStudentId};render();window.scrollTo({top:0});}
+    if(r){S={step:STEPS.length-1,cust:false,f:JSON.parse(JSON.stringify(r.f||{})),recId:id,rosterAdded:!!r.rosterStudentId};_pendingStudentRef=null;_statusText='';_statusErr=false;render();window.scrollTo({top:0});}
     return;
   }
   const dl = e.target.closest('[data-del]');
@@ -980,7 +977,7 @@ document.addEventListener('click', e => {
   if(id==='addStudentCancel')document.getElementById('addStudentDlg').classList.remove('open');
   if(id==='reset')document.getElementById('dlg').classList.add('open');
   if(id==='dlgNo')document.getElementById('dlg').classList.remove('open');
-  if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
+  if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};_pendingStudentRef=null;_statusText='';_statusErr=false;if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
   if(id==='openSet')openSetDlg();
   if(id==='setClose'){_setSource=null;document.getElementById('setDlg').classList.remove('open');}
   if(id==='setSave')saveSettings();
