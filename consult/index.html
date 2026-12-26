@@ -305,6 +305,11 @@ let delArm = null;
 let pendingSaveFn = null; // 개인정보 동의 후 실행할 저장 함수
 let _saving = false;
 let _adding = false;
+let _statusText = '', _statusErr = false;
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('timeout'),{isTimeout:true})),ms))]);
+}
 
 // ── 설정 (DB에서 로드, Taesarang 전용 데이터 없음) ────────────────
 let SET = { name:'', phone:'', fee:'', sibling:'', uniform:'', exam:'', car:'', coaches:'', refund:'',
@@ -366,7 +371,7 @@ const AGREE=[
   ['환불 규정 안내 확인 (필수)',''],
   ['건강·특이사항 확인 (필수)','상담 때 알려 드린 건강 상태와 특이사항이 사실이며, 변화가 생기면 바로 알리겠습니다.'],
   ['건강정보 수집·이용 동의 (선택, 등록 확정 시에만 저장)','건강 관련 정보(알레르기·천식·아토피 등)를 안전한 수련 지도 목적으로 수집합니다. 등록이 확정될 때만 저장되며, 거부해도 상담 진행에 불이익이 없습니다.'],
-  ['지도자 메모 수집·이용 동의 (선택, 등록 확정 시에만 저장)','아이 기질·행동 특성 등 지도에 도움이 되는 특이사항을 수련 지도 목적으로 수집합니다. 등록이 확정될 때만 저장되며, 거부해도 상담 진행에 불이익이 없습니다.'],
+  ['지도자 메모 수집·이용 동의 (선택, 등록 확정 시에만 저장)','아이 기질·행동 특성 등 지도에 도움이 되는 특이사항을 수련 지도 목적으로 수집합니다. 건강과 관련된 내용이 포함될 수 있습니다. 등록이 확정될 때만 저장되며, 거부해도 상담 진행에 불이익이 없습니다.'],
   ['차량 안전 수칙 확인 (차량 이용 시)',''],
   ['수련 사진·영상 활용 동의 (선택)','수업·심사·행사 모습을 도장 소식, 블로그, SNS에 쓰는 데 동의합니다. 거부해도 등록에 불이익이 없습니다.'],
   ['안내 문자 수신 동의 (선택)','수업 일정, 심사, 행사 안내를 문자나 카카오톡으로 받습니다.']
@@ -528,14 +533,15 @@ head(10,'지도진이 한눈에 보는 원생 카드예요.','')+card()+
 ${(()=>{
   if(g('result')!=='바로 등록') return '';
   if(S.rosterAdded) return `<button class="btn" disabled>명단에 추가됨</button>`;
-  if(!S.recId) return `<button class="btn" disabled title="먼저 상담 기록을 저장해 주세요">수련생 명단에 추가</button>`;
+  if(!S.recId) return `<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn" disabled>수련생 명단에 추가</button><span style="font-size:13px;color:var(--mute)">먼저 상담 기록을 저장해 주세요</span></span>`;
   const left=reqLeft();
-  if(left.length) return `<button class="btn" disabled title="필수 동의 필요: ${esc(left.join(', '))}">수련생 명단에 추가</button>`;
+  if(left.length) return `<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:flex-start"><button class="btn" disabled>수련생 명단에 추가</button><span style="font-size:13px;color:#b5475a">${esc(left.join(', '))} 확인 필요</span></span>`;
   return `<button class="btn" id="addStudent">수련생 명단에 추가</button>`;
 })()}
 <button class="btn" id="reset">새 상담 시작</button>
 <span id="saveStatus" aria-live="polite"></span>
 </div>
+${!S.cust?(()=>{const ns=[];if(arr('health').length&&!g('healthAgree'))ns.push('건강정보: 동의 없음');else if(arr('health').length&&g('result')!=='바로 등록')ns.push('건강정보: 등록 미확정');if(g('careMemo')&&!g('careAgree'))ns.push('지도자 메모: 동의 없음');else if(g('careMemo')&&g('result')!=='바로 등록')ns.push('지도자 메모: 등록 미확정');return ns.length?`<p style="font-size:13px;color:#b5475a;margin:6px 0 4px">저장되지 않는 항목: ${ns.join(', ')}</p>`:'';})():''}
 <details class="raw"><summary>복사될 요약 글 보기</summary><pre class="sum" id="sumTxt">${esc(summary())}</pre></details>
 ${records()}`
 ];
@@ -600,7 +606,13 @@ const VIEWS = [V0[0], vWhy, V0[1], V0[2], vIntro, V0[3], V0[4], V0[5], V0[6], V0
 
 // ── 필수 동의 체크 ────────────────────────────────────────────────
 function reqLeft() {
-  const need = AGREE.filter(a => a[0].includes('필수') && a[0]!==AGREE_HEALTH && (!a[0].includes('차량')||g('ride')==='차량 이용'));
+  const need = AGREE.filter(a => {
+    if(a[0]===AGREE_HEALTH) return false;
+    if(a[0].includes('차량 안전')) return g('ride')==='차량 이용'; // 차량 이용 시 차량 안전 필수
+    if(a[0].includes('필수') && a[0].includes('차량')) return g('ride')==='차량 이용';
+    if(a[0].includes('필수')) return true;
+    return false;
+  });
   return need.filter(a=>!arr('agree').includes(a[0])).map(a=>a[0].replace(/ \(.*\)/,''));
 }
 const hasBasicConsent = () => arr('agree').includes(AGREE_BASIC_REQ);
@@ -663,6 +675,9 @@ function render() {
   stepsEl.innerHTML=(S.cust?CSTEPS:STEPS).map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'on':''}" ${i===S.step?'aria-current="step"':''}><b>${i+1}</b><span>${t}</span></button></li>`).join('');
   view.innerHTML=VIEWS[S.step]()+`<div class="pager">${S.step>0?`<button class="btn" data-s="${S.step-1}">이전</button>`:'<span></span>'}${S.step<STEPS.length-1?`<button class="btn pri" data-s="${S.step+1}">다음: ${M(STEPS,CSTEPS)[S.step+1]}</button>`:''}</div>`;
   renderNav();
+  // 저장 상태 메시지 복원 (render()로 DOM이 교체돼도 유지)
+  const ss=document.getElementById('saveStatus');
+  if(ss&&_statusText){ss.textContent=_statusText;ss.className=_statusErr?'err':'';}
   stepsEl.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 
@@ -681,10 +696,13 @@ function buildRecordData() {
   else if(!f.careAgreeDate) { f.careAgreeDate = new Date().toISOString(); }
   return f;
 }
+const setStatus = (t,err) => {
+  _statusText=t; _statusErr=!!err;
+  const s=document.getElementById('saveStatus'); if(s){s.textContent=t;s.className=err?'err':'';}
+};
 async function doSaveRecord() {
   if(_saving) return;
   _saving = true;
-  const setStatus = (t,err) => { const s=document.getElementById('saveStatus'); if(s){s.textContent=t;s.className=err?'err':'';}};
   setStatus('저장 중...',false);
   try {
     const f = buildRecordData();
@@ -692,18 +710,21 @@ async function doSaveRecord() {
     if(S.recId) {
       const existing = consultRecords[S.recId];
       if(existing?.rosterStudentId) rec.rosterStudentId = existing.rosterStudentId;
-      await set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec);
+      await withTimeout(set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec), 10000);
     } else {
       const newRef = push(ref(db,`academies/${academyId}/consult/records`));
-      await set(newRef, rec);
+      await withTimeout(set(newRef, rec), 10000);
       S.recId = newRef.key;
     }
+    // 동의 날짜를 S.f에 반영해 재저장 시 날짜가 갱신되지 않도록 보존
+    if(f.healthAgreeDate && !S.f.healthAgreeDate) S.f.healthAgreeDate = f.healthAgreeDate;
+    if(f.careAgreeDate   && !S.f.careAgreeDate)   S.f.careAgreeDate   = f.careAgreeDate;
     render();
     setStatus('저장됨',false);
   } catch(e) {
     console.error('save failed',e);
-    const isNet = e?.code==='unavailable'||e?.name==='TypeError';
-    setStatus(isNet?'인터넷 연결을 확인해 주세요.':'저장 실패. 입력 내용은 유지됩니다.',true);
+    if(e?.isTimeout) setStatus('아직 저장이 확인되지 않았어요. 인터넷 연결을 확인해 주세요',true);
+    else { const isNet=e?.code==='unavailable'||e?.name==='TypeError'; setStatus(isNet?'인터넷 연결을 확인해 주세요.':'저장 실패. 입력 내용은 유지됩니다.',true); }
   } finally { _saving = false; }
 }
 function trySaveRecord() {
@@ -738,6 +759,7 @@ function openAddStudentDlg() {
 <div><label class="f">입관일</label><input type="date" id="as_joinDate" value="${esc(firstDay)}"></div>
 <div><label class="f">띠</label><select id="as_belt" style="width:100%;min-height:48px;padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px">${BELTNAME.map(b=>`<option value="${b}" ${b==='흰띠'?'selected':''}>${b}</option>`).join('')}</select></div>`;
   document.getElementById('addStudentWarn').style.display='none';
+  document.getElementById('addStudentDupActions').style.display='none';
   document.getElementById('addStudentDlg').classList.add('open');
 }
 async function confirmAddStudent(force=false) {
@@ -759,7 +781,7 @@ async function confirmAddStudent(force=false) {
   document.getElementById('addStudentDupActions').style.display='none';
   try {
     if(S.recId) {
-      const freshSnap = await get(ref(db,`academies/${academyId}/consult/records/${S.recId}`));
+      const freshSnap = await withTimeout(get(ref(db,`academies/${academyId}/consult/records/${S.recId}`)), 10000);
       if(freshSnap.exists() && freshSnap.val().rosterStudentId) {
         S.rosterAdded=true;
         document.getElementById('addStudentDlg').classList.remove('open');
@@ -768,10 +790,10 @@ async function confirmAddStudent(force=false) {
     }
     const newRef = push(ref(db,`academies/${academyId}/exam/students`));
     const studentData = {name,age,belt,grade:'',school,parentPhone:phone,joinDate:jDate||todayStr()};
-    await set(newRef, studentData);
+    await withTimeout(set(newRef, studentData), 10000);
     if(S.recId) {
       try {
-        await set(ref(db,`academies/${academyId}/consult/records/${S.recId}/rosterStudentId`),newRef.key);
+        await withTimeout(set(ref(db,`academies/${academyId}/consult/records/${S.recId}/rosterStudentId`),newRef.key), 10000);
       } catch(e2) {
         await remove(newRef).catch(()=>{});
         showAddWarn('상담 기록 연결 실패. 추가되지 않았어요. 다시 시도해 주세요.');
@@ -782,7 +804,10 @@ async function confirmAddStudent(force=false) {
     S.rosterAdded=true;
     document.getElementById('addStudentDlg').classList.remove('open');
     render();
-  } catch(e) { showAddWarn('추가 실패. 다시 시도해 주세요.'); }
+  } catch(e) {
+    if(e?.isTimeout) showAddWarn('아직 추가가 확인되지 않았어요. 인터넷 연결을 확인해 주세요.');
+    else showAddWarn('추가 실패. 다시 시도해 주세요.');
+  }
   finally { _adding = false; }
 }
 function showAddWarn(msg){ const w=document.getElementById('addStudentWarn'); w.textContent=msg; w.style.display='block'; }
@@ -809,7 +834,7 @@ function openSetDlg() {
 function todayStr(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 
 // ── 이벤트 핸들러 ─────────────────────────────────────────────────
-const msg = t => { const c=document.getElementById('saveStatus'); if(c){c.textContent=t;c.className='';} };
+const msg = t => { _statusText=t; _statusErr=false; const c=document.getElementById('saveStatus'); if(c){c.textContent=t;c.className='';} };
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-s]');
   if(b){S.step=+b.dataset.s;render();window.scrollTo({top:0});return;}
@@ -875,7 +900,7 @@ document.getElementById('setFile').addEventListener('change', async e => {
   e.target.value='';
 });
 
-const RERENDER=['temper','concern','health','group','exp','ride','pick','agree'];
+const RERENDER=['temper','concern','health','group','exp','ride','pick','agree','healthAgree','careAgree'];
 document.addEventListener('change', e => {
   const t=e.target,k=t.dataset.k; if(!k)return;
   if(t.dataset.toggle){
