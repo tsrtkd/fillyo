@@ -49,6 +49,7 @@ Disallow: /mypage/
 Disallow: /setup/
 Disallow: /staff/
 Disallow: /exam/
+Disallow: /consult/
 Disallow: /jumprope/
 Disallow: /slowmo/
 Disallow: /report/

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신규상담 — FILLYO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#f2f9f4;--ink:#24342b;--mute:#6f8077;--line:#dfeae3;--green:#2f7d55;--mint:#93cfa4;--mint-soft:#e4f4e8;--pink:#e98f96;--pink-soft:#fff1f1;--lemon:#e6ed9c;--sky:#cfe8ec}
+html,body{background:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.65 Pretendard,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,.disp{font-family:"Gowun Dodum",Pretendard,sans-serif;font-weight:400;margin:0;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+body.cust .coach,body.cust .gear{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* loading */
+#loadingDiv{position:fixed;inset:0;background:#1a3528;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999}
+#loadingDiv .spin{width:36px;height:36px;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+#loadingDiv p{color:rgba(255,255,255,.7);font-size:14px;margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* blocked */
+#blockedDiv{display:none;min-height:100dvh;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:40px 24px;background:var(--panel)}
+#blockedDiv h2{font-family:"Gowun Dodum",sans-serif;color:var(--green);font-size:26px;margin:0}
+#blockedDiv p{color:var(--mute);margin:0}
+#blockedDiv a{margin-top:8px;display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:999px;background:var(--green);color:#fff;font-weight:600;text-decoration:none}
+
+/* header */
+.top{background:linear-gradient(180deg,#e4f4e8 0%,#fff6f3 100%);position:relative;overflow:hidden}
+.top::before{content:"";position:absolute;right:-90px;top:-120px;width:340px;height:300px;border-radius:48% 52% 60% 40%;background:var(--mint);opacity:.55}
+header{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:30px 24px 18px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between}
+.brand{font-size:15px;color:var(--green);font-weight:600;margin:0 0 4px}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.1;color:var(--green)}
+.wave{display:block;width:min(260px,70%);height:12px;margin-top:8px}
+.hd{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:rgb(255 255 255/.75);border:1px solid var(--line)}
+.seg button{min-height:42px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-weight:600;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 2px rgb(30 70 50/.14)}
+.gear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgb(255 255 255/.75);color:var(--green);font-weight:600;font-size:15px;cursor:pointer}
+.slogan{position:relative;z-index:1;margin:0 0 6px auto;text-align:right;font-family:"Gowun Dodum",sans-serif;font-size:clamp(19px,2.4vw,26px);line-height:1.35;color:var(--green)}
+.slogan small{display:block;font-size:.62em;color:var(--pink)}
+.belt{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 24px 20px}
+.belt div{display:flex;gap:3px;height:10px;border-radius:5px;overflow:hidden}
+.belt i{flex:1;background:#fff;transition:background .3s}
+.belt p{margin:8px 0 0;font-size:13px;color:var(--mute)}
+@media(max-width:640px){.slogan{margin:0;text-align:left}.top::before{width:220px;height:200px;right:-90px}}
+
+/* layout */
+.layout{max-width:1180px;margin:0 auto;padding:28px 24px 56px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+nav ol{list-style:none;margin:0;padding:0;position:sticky;top:20px;display:grid;gap:2px}
+nav button{width:100%;display:flex;gap:12px;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--mute);font-size:15px;text-align:start;cursor:pointer}
+nav button b{width:22px;flex:none;font-family:"Gowun Dodum",sans-serif;font-size:16px}
+nav button:hover{color:var(--ink)}
+nav button.on{background:var(--mint-soft);color:var(--green);font-weight:700}
+nav button.done:not(.on) span::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pink);margin-inline-start:8px;vertical-align:middle}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}nav ol{position:static;display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}nav li{flex:none}nav button{white-space:nowrap;background:var(--panel)}}
+main{max-width:740px}
+.head{display:flex;align-items:flex-end;gap:14px}
+.num{font-family:"Gowun Dodum",sans-serif;font-size:60px;line-height:.85;color:var(--mint)}
+.head h2{font-size:clamp(26px,3.6vw,34px);line-height:1.15;color:var(--green)}
+.hw{display:block;width:170px;height:10px;margin:8px 0 12px}
+.lead{color:var(--mute);margin:0 0 26px;font-size:17px}
+.block{margin:0 0 30px}
+.block>h3,.q{font-size:16px;font-weight:700;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:15px;cursor:pointer;user-select:none;transition:background .15s,border-color .15s}
+.chip span:hover{border-color:var(--green)}
+.chip input:checked+span{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.chip input:focus-visible+span{outline:2px solid var(--green);outline-offset:3px}
+.big .chip span{min-height:56px;padding:0 22px;font-size:17px;border-radius:18px}
+.big .chip input:checked+span{background:var(--pink);border-color:var(--pink)}
+.ask{font-family:"Gowun Dodum",sans-serif;font-size:19px;line-height:1.6;margin:0 0 10px;padding-inline-start:16px;border-inline-start:3px solid var(--pink)}
+.asks{margin:0 0 24px}
+.coach{background:var(--pink-soft);border-radius:16px;padding:16px 20px;margin:0 0 26px;font-size:15px;line-height:1.7}
+.coach b{display:block;color:#c9616b;font-size:13px;margin-bottom:4px}
+.plain{background:none!important;padding:0!important;border-radius:0!important;margin:0}
+.answers{margin-top:16px;border-top:1px solid var(--line)}
+.ans{padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ans b{display:block;font-family:"Gowun Dodum",sans-serif;font-size:17px;margin-bottom:2px;color:var(--green)}
+.ans .tip{display:block;margin-top:6px;font-size:14px;color:#c9616b}
+input[type=text],input[type=date],textarea{width:100%;min-height:48px;padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+input:focus,textarea:focus{border-color:var(--green);outline:none;box-shadow:0 0 0 3px var(--mint-soft)}
+textarea{min-height:92px;resize:vertical}
+::placeholder{color:var(--mute);opacity:.7}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.f{display:block;font-weight:700;font-size:15px;margin:0 0 8px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{margin:12px 0 0;padding:12px 16px;border-radius:12px;background:#fff6e3;color:#8a5a00;font-size:15px}
+.welcome{background:linear-gradient(120deg,#e4f4e8,#fff1f1);border-radius:20px;padding:22px;margin:0 0 28px}
+.wt{font-family:"Gowun Dodum",sans-serif;font-size:21px;color:var(--green);margin:0 0 12px}
+.phil{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.phil li{background:#fff;border-radius:16px;padding:14px;font-size:14px;color:var(--mute)}
+.phil b{display:block;font-family:"Gowun Dodum",sans-serif;font-size:19px;color:var(--green);margin-bottom:2px}
+.ratio{margin:6px 0 4px}
+.ratio .bar{display:flex;height:40px;border-radius:999px;overflow:hidden;font-size:14px;font-weight:600}
+.ratio .bar span{display:flex;align-items:center;padding:0 16px;white-space:nowrap}
+.ratio .p{background:var(--lemon);color:#5b6214}.ratio .t{background:var(--mint);color:#1f5a3b;justify-content:flex-end}
+.offer{margin:12px 0 0;padding-inline-start:20px;display:grid;gap:3px}
+.plan{border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:0 0 30px}
+.plan h3{margin:0;padding:18px 22px;background:linear-gradient(120deg,#e4f4e8,#fff1f1);font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:23px;color:var(--green)}
+.plan section{padding:14px 22px;border-top:1px solid var(--line)}
+.plan section b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.plan ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+.tt{width:100%;border-collapse:collapse;font-size:15px}
+.tt th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+.tt td{padding:10px 8px;border-bottom:1px solid var(--line)}
+.tt tr.fit td{background:var(--mint-soft);font-weight:600}
+.tt tr.fit td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.cost b{font-weight:700}
+.coachlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.coachlist div{background:var(--panel);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--mute);white-space:pre-line}
+.coachlist b{display:block;font-family:"Gowun Dodum",sans-serif;font-size:18px;color:var(--green)}
+.reg{margin:0 0 34px}.reg>h3{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:22px;color:var(--green);margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--mint-soft)}
+.agrees{border-top:1px solid var(--line)}
+.cbox{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.cbox input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}
+.ag{padding:14px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute);white-space:pre-line}.ag b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.bring{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:24px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{min-height:50px;padding:0 24px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.btn:hover{border-color:var(--green)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mcard{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
+.mh{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;padding:20px 22px;background:linear-gradient(120deg,#e4f4e8,#fff1f1)}
+.mh h3{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:30px;margin:2px 0;color:var(--ink)}
+.mst{margin:0;font-size:14px;font-weight:700;color:var(--green)}.msub{margin:0;color:var(--mute);font-size:15px}
+.mtags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:#fff;color:var(--green);border:1px solid var(--mint-soft)}
+.tag.ok{background:var(--green);color:#fff;border-color:var(--green)}.tag.no{color:#b5475a;border-color:#f2c6cd}.tag.warn{background:#fff6e3;color:#8a5a00;border-color:#f3dcae}
+.alert{margin:0;padding:12px 22px;background:#fff6e3;color:#8a5a00;font-size:15px}.alert b{margin-inline-end:10px}
+.mgrid{margin:0;padding:8px 22px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 24px}
+.mgrid div{padding:10px 0;border-bottom:1px solid var(--line)}.mgrid dt{font-size:13px;color:var(--mute)}.mgrid dd{margin:2px 0 0;font-size:15px;font-weight:500}
+.raw{margin-top:16px}.raw summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
+pre.sum{white-space:pre-wrap;background:var(--panel);border-radius:14px;padding:20px 22px;font:15px/1.8 Pretendard,system-ui,sans-serif;margin:0}
+.recs{margin-top:34px}.recs h3{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:22px;margin:0;color:var(--green)}
+.recs table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+.recs th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+.recs td{padding:10px 6px;border-bottom:1px solid var(--line)}
+.mini{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer;margin-inline-end:4px}
+.mini.del{color:#b5475a}
+.csum{border-top:1px solid var(--line);margin-bottom:26px}
+.cs{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.cs span{color:var(--mute)}.cs b{font-weight:600}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}}
+.intros{border-top:1px solid var(--line)}
+.isec{border-bottom:1px solid var(--line)}
+.isec summary{list-style:none;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:60px;padding:12px 4px;cursor:pointer;font-family:"Gowun Dodum",sans-serif;font-size:21px;color:var(--green)}
+.isec summary::-webkit-details-marker{display:none}
+.isec summary::after{content:"+";margin-inline-start:auto;font-family:Pretendard,sans-serif;font-size:24px;color:var(--mint)}
+.isec[open] summary::after{content:"−"}
+.isec em{font-style:normal;font-family:Pretendard,sans-serif;font-size:13px;font-weight:600;color:#fff;background:var(--pink);padding:4px 10px;border-radius:999px}
+.ibody{padding:0 4px 22px}
+.story{font-family:"Gowun Dodum",sans-serif;font-size:20px;line-height:1.8;margin:0}
+.story b{color:var(--green);font-weight:400;background:linear-gradient(transparent 62%,var(--lemon) 62%)}
+.motto{font-family:"Gowun Dodum",sans-serif;font-size:22px;color:var(--green);margin:0 0 14px}
+.why{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;counter-reset:w}
+.why li{background:var(--pink-soft);border-radius:999px;padding:8px 16px;font-size:15px}
+.why li:last-child{background:var(--green);color:#fff;font-weight:600}
+.dirrow{padding:12px 0;border-bottom:1px solid var(--line)}.dirrow b{display:block;margin-bottom:6px}.dirrow p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.dirrow.me{background:var(--mint-soft);margin:0 -12px;padding:12px;border-radius:14px;border:0}
+.pride{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pride li{background:var(--panel);border-radius:14px;padding:10px 14px;font-size:15px;font-weight:500}
+.intro{margin:0;display:grid;gap:12px}.intro dt{font-weight:700;color:var(--green)}.intro dd{margin:2px 0 0}
+.life{display:grid;gap:0;border-top:1px solid var(--line)}
+.life section{padding:16px 0;border-bottom:1px solid var(--line)}
+.life h3{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:20px;color:var(--green);margin:0 0 4px}
+.life p{margin:0}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tagrow span{font-size:14px;padding:6px 12px;border-radius:999px;background:var(--panel)}
+.contact{margin:22px 0 0;font-size:16px}
+.dlg{position:fixed;inset:0;background:rgb(20 50 35/.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.dlg.open{display:flex}
+.dlg>div{background:#fff;border-radius:22px;padding:28px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
+.foot{border-top:1px solid var(--line)}
+.foot div{max-width:1180px;margin:0 auto;padding:22px 24px 28px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;font-size:14px;color:var(--mute)}
+.foot b{color:var(--green);font-size:17px;letter-spacing:.02em}
+#saveStatus{font-size:14px;color:var(--green);font-weight:600}
+#saveStatus.err{color:#b5475a}
+</style>
+</head>
+<body>
+
+<div id="loadingDiv"><div class="spin"></div><p>로그인 확인 중...</p></div>
+<div id="blockedDiv" style="display:none"><h2>준비 중인 기능입니다</h2><p>현재 일부 도장에서만 사용할 수 있어요.</p><a href="/dashboard/">대시보드로 돌아가기</a></div>
+
+<div id="appDiv" style="display:none">
+<div class="top">
+<header>
+  <div>
+    <p class="brand" id="brand">내 도장</p>
+    <h1>어린이 신규상담</h1>
+    <svg class="wave" viewBox="0 0 260 12" aria-hidden="true"><path d="M2 6 Q10 0 18 6 T34 6 T50 6 T66 6 T82 6 T98 6 T114 6 T130 6 T146 6 T162 6 T178 6 T194 6 T210 6 T226 6 T242 6 T258 6" fill="none" stroke="#e98f96" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <div class="hd">
+      <div class="seg" role="group" aria-label="화면 모드">
+        <button id="mCoach" aria-pressed="true">지도자 화면</button>
+        <button id="mCust" aria-pressed="false">부모님께 보여주기</button>
+      </div>
+      <button class="gear" id="openSet">도장 설정</button>
+    </div>
+  </div>
+  <p class="slogan">행복한 변화의 시작<small>아이도, 엄마도 행복해지는</small></p>
+</header>
+<div class="belt" aria-hidden="true"><div id="belt"></div><p id="beltTxt"></p></div>
+</div>
+
+<div class="layout">
+  <nav aria-label="상담 단계"><ol id="steps"></ol></nav>
+  <main id="view"></main>
+</div>
+
+<footer class="foot"><div><span><b>FILLYO</b>&nbsp;&nbsp;신규상담</span></div></footer>
+</div>
+
+<!-- 도장 설정 -->
+<div class="dlg" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setT"><div>
+  <h2 id="setT" style="font-size:26px;margin-bottom:6px;color:var(--green)">도장 설정</h2>
+  <p style="margin:0 0 4px;color:var(--mute);font-size:14px">설정은 이 도장의 DB에 저장돼요.</p>
+  <p style="margin:0 0 18px;color:var(--mute);font-size:13px">※ 시간표·승차 장소·지도진 소개 등 복잡한 항목은 설정 파일을 불러오세요.</p>
+  <div style="display:grid;gap:14px" id="setFields"></div>
+  <div style="margin-top:16px;padding:14px;background:var(--panel);border-radius:12px">
+    <p style="margin:0 0 10px;font-size:14px;font-weight:700">설정 파일 불러오기</p>
+    <p style="margin:0 0 10px;font-size:13px;color:var(--mute)">JSON 파일을 선택하면 모든 항목이 한 번에 채워져요. 저장하기 전에 도장 이름을 꼭 확인해 주세요.</p>
+    <input type="file" id="setFile" accept=".json" style="display:none">
+    <button class="btn" id="setFileBtn">파일 선택...</button>
+    <span id="setFileName" style="font-size:13px;color:var(--mute);margin-left:8px"></span>
+  </div>
+  <div class="row" style="margin-top:22px">
+    <button class="btn pri" id="setSave">저장</button>
+    <button class="btn" id="setClose">닫기</button>
+  </div>
+  <p id="setMsg" style="margin:10px 0 0;font-size:13px;color:var(--green)"></p>
+</div></div>
+
+<!-- 새 상담 시작 -->
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
+  <h2 id="dlgT" style="font-size:24px;margin-bottom:10px">새 상담을 시작할까요?</h2>
+  <p style="margin:0 0 22px;color:var(--mute)">지금 입력한 내용이 모두 지워집니다. 필요하면 먼저 저장하세요.</p>
+  <div class="row"><button class="btn pri" id="dlgYes">새로 시작</button><button class="btn" id="dlgNo">취소</button></div>
+</div></div>
+
+<!-- 개인정보 동의 -->
+<div class="dlg" id="consentDlg" role="dialog" aria-modal="true"><div>
+  <h2 style="font-size:22px;margin-bottom:14px;color:var(--green)">개인정보 수집·이용 동의</h2>
+  <div style="font-size:14px;color:var(--mute);line-height:1.8;margin-bottom:16px">
+    <p style="margin:0 0 8px"><b style="color:var(--ink)">수집 목적:</b> 수련 상담 기록 관리</p>
+    <p style="margin:0 0 8px"><b style="color:var(--ink)">수집 항목:</b> 아이 이름·나이·학교, 보호자 성함·연락처</p>
+    <p style="margin:0 0 8px"><b style="color:var(--ink)">보관 기간:</b> 등록 시 수련 종료 후 5년 / 미등록 시 마지막 수정 후 3개월</p>
+    <p style="margin:0"><b style="color:var(--ink)">거부 권리:</b> 동의를 거부할 수 있으나, 이 경우 상담 기록 저장이 불가합니다.</p>
+  </div>
+  <div class="row">
+    <button class="btn pri" id="consentYes">동의하고 저장</button>
+    <button class="btn" id="consentNo">취소</button>
+  </div>
+</div></div>
+
+<!-- 수련생 추가 확인 -->
+<div class="dlg" id="addStudentDlg" role="dialog" aria-modal="true"><div>
+  <h2 style="font-size:22px;margin-bottom:14px;color:var(--green)">수련생 명단에 추가</h2>
+  <p style="margin:0 0 16px;color:var(--mute);font-size:14px">아래 정보로 승급심사·AI리포트 명단에 추가돼요.</p>
+  <div style="display:grid;gap:12px" id="addStudentFields"></div>
+  <p id="addStudentWarn" style="margin:10px 0 0;font-size:14px;color:#b5475a;display:none"></p>
+  <div class="row" style="margin-top:20px">
+    <button class="btn pri" id="addStudentConfirm">추가</button>
+    <button class="btn" id="addStudentCancel">취소</button>
+  </div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, get, set, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const FB_CONFIG = {
+  apiKey:            "AIzaSyBL5lQr2VIPK9caokm90g4_eQIkA8EXjqE",
+  authDomain:        "fillyo-journal.firebaseapp.com",
+  projectId:         "fillyo-journal",
+  storageBucket:     "fillyo-journal.firebasestorage.app",
+  messagingSenderId: "594047356761",
+  appId:             "1:594047356761:web:bfd402441d83eedf63c648",
+  databaseURL:       "https://fillyo-journal-default-rtdb.asia-southeast1.firebasedatabase.app",
+};
+const ALLOWED_IDS = ['ac_mq2avp88kwmd', 'ac_mv65z0ih4o10'];
+const fbApp = initializeApp(FB_CONFIG);
+const auth  = getAuth(fbApp);
+const db    = getDatabase(fbApp);
+
+let academyId = null;
+let students  = {};  // exam/students (for duplicate check)
+let consultRecords = {}; // consult/records loaded from DB
+let delArm = null;
+let pendingSaveFn = null; // 개인정보 동의 후 실행할 저장 함수
+
+// ── 설정 (DB에서 로드, Taesarang 전용 데이터 없음) ────────────────
+let SET = { name:'', phone:'', fee:'', sibling:'', uniform:'', exam:'', car:'', coaches:'', refund:'',
+  timetable:[], timetableGroups:{}, pickupLocations:[], introNameStory:'',
+  pride:[], nowFeatures:'', campActivities:[], meets:[], parentStories:[], lifeGuide:[] };
+
+// ── 세션 (메모리에만, localStorage 사용 안 함) ────────────────────
+let S = { step:0, cust:false, f:{}, recId:null, rosterAdded:false };
+
+// ── 상수 (도장 무관 공통 내용) ────────────────────────────────────
+const STEPS=['기본 정보','왜 태권도?','아이 기질','부모님 바람','도장 소개','걱정 풀기','건강과 안전','시간과 차량','성장 계획','비용 안내','마무리','등록 카드','도장 생활 안내','원생 카드'];
+const CSTEPS=['반가워요','왜 태권도?','우리 아이는요','바라는 모습','도장을 소개해요','궁금한 점','안전 확인','수업 시간','성장 계획','비용 안내','체험 수업','등록하기','도장 생활 안내','오늘의 정리'];
+const BELT=['#ecebe4','#f3dc8e','#f6c08f','#a9d3a4','#b9a9df','#93bbe6','#cfae90','#e8939b'];
+const BELTNAME=['흰띠','노란띠','주황띠','초록띠','보라띠','파란띠','밤띠','빨간띠'];
+const GROUPS=[
+  {k:'유치부 4~6세',tkd:40,hopes:['즐겁게 몸 쓰기·대근육 발달','단체생활·사회성 적응','규칙 지키기·기다리기','자신감·씩씩함','바른 생활습관','안전한 방과후 시간'],offer:['태권도로 즐겁게 운동하기','기본자세·놀이 중심','사회성·인성교육·습관교육','유아체육']},
+  {k:'유치부 7세',tkd:50,hopes:['초등 입학 준비','기본동작·품새 배우기','키 성장·체력','자신감·발표력','친구 사귀기','바른 생활습관'],offer:['태권도로 즐겁게 운동하기','태권도 기본동작·품새','사회성·인성교육·습관교육','예비 초등학생 교육']},
+  {k:'초등 1~3학년',tkd:60,hopes:['체력·키 성장','자신감·자존감','예의·인성','친구 관계','품띠 따기','집중력','방과후 시간 활용'],offer:['태권도로 즐겁게 운동하기','기본동작·품새','성장·체형 관리','사회성·인성교육']},
+  {k:'초등 4~6학년',tkd:80,hopes:['품·단 취득','체형 관리·비만 예방','리더십·책임감','시범단·대회 도전','스트레스 해소','사춘기 대화'],offer:['본격 태권도','기술 향상·리더십','성장·체형 관리','사회성·인성교육']}
+];
+const TEMPER=[
+  ['에너지가 넘쳐요','규칙과 순서를 먼저 정해 주고, 몸을 크게 쓰는 활동 뒤에 집중 활동을 두세요.','에너지를 마음껏 쓰는 활동과 규칙 지키기 연습을 함께 해요.'],
+  ['조용하고 신중해요','앞에 세우거나 시범을 시키지 마세요. 혼자 해낸 작은 성공을 크게 칭찬하세요.','억지로 앞에 세우지 않아요. 작은 성공부터 쌓아 자신감을 키워요.'],
+  ['낯을 가려요','첫 2주는 같은 사범님이 맞이하고, 아는 친구 옆에 두세요.','처음엔 편한 친구 옆에서 시작해요. 적응 모습을 부모님께 알려 드려요.'],
+  ['이기고 싶어 해요','도전 미션과 기록 갱신으로 의욕을 살리세요.','도전 미션으로 의욕을 살리고, 졌을 때 다시 일어서는 법도 배워요.'],
+  ['겁이 많아요','처음 하는 동작은 작게 나눠 보여 주세요. 억지로 시키지 않아요.','처음 하는 동작은 작게 나눠 천천히 해요.'],
+  ['집중 시간이 짧아요','설명은 짧게, 활동은 자주 바꾸세요.','설명은 짧게, 활동을 자주 바꿔 지루하지 않게 해요.'],
+  ['감정이 커요','속상함이 올라오면 잠시 쉬는 자리를 주세요.','속상할 때 잠깐 쉬어 갈 수 있게 해요.'],
+  ['친구를 좋아해요','짝 활동과 팀 미션에 적극 참여시키세요.','짝 활동과 팀 미션이 많아요.'],
+  ['앞에 나서길 좋아해요','시범·줄반장 역할을 맡기세요.','시범·줄반장 역할로 리더십을 키워요.']
+];
+const LIKES=['발차기','뛰기·달리기','친구랑 놀기','칭찬 받기','이기기·도전','멋진 띠 따기','점프·구르기','음악에 맞춰 움직이기'];
+const MOOD=['신나 해요','궁금해 해요','긴장했어요','부끄러워해요','관심이 없어요'];
+const CONCERN=[
+  ['무서워하거나 힘들어할까요?','처음엔 누구나 낯설어요. 아이가 "힘들어서 그만하고 싶어요"라고 할 때는 운동보다 마음이 힘든 경우가 대부분이에요. 연락 주시면 함께 도와요.','"잘하는 것보다 최선을 다하는 게 더 멋지다"고 집에서도 말해 달라고 부탁드리세요.'],
+  ['적응을 잘할까요?','연령과 수준에 맞춰 나뉜 반에서 시작해요. 적응 모습은 부모님께 알려 드려요.','아이 기질 단계에서 고른 기질에 맞는 적응 방법을 함께 말해 주세요.'],
+  ['다칠까 봐 걱정돼요','연령에 맞는 동작만 하고, 처음 하는 동작은 작게 나눠 가르쳐요.','건강과 안전 단계에서 알레르기·다친 곳을 확인하세요.'],
+  ['결석하면 어떡하죠?','결석이 잦으면 리듬이 깨지고 쉽게 포기하게 돼요.','결석 연락 방법을 도장 방식대로 안내하세요.'],
+  ['차량은 안전한가요?','_carInfo','차량을 이용하면 시간과 차량 단계에서 승하차 장소를 정하세요.'],
+  ['친구와 문제가 생기면요?','아이 말만 듣고 판단하시기보다 도장으로 연락 주시면 함께 도울 수 있어요.','편하게 연락할 수 있는 시간과 방법을 알려 주세요.'],
+  ['물건을 잃어버리면요?','비슷한 물건이 많아요. 옷과 물건에 이름을 써 주시면 찾기가 쉬워요.',''],
+  ['공부할 시간이 줄지 않을까요?','하루 50분 수업이라 다른 학원 사이에 맞추기 좋아요.','아이의 다른 학원 일정을 물어보고 맞는 시간을 함께 정하세요.']
+];
+const concernBody = c => c[1]==='_carInfo' ? (SET.car||'도장 설정에서 차량 운행 안내를 확인하세요.') : c[1];
+const HEALTH=['음식 알레르기','천식','아토피','최근 다친 곳','먹는 약','발달 관련 도움 필요'];
+const RIDE=['차량 이용','부모님 픽업','혼자 걸어서'];
+const PHIL=[['좋은 몸','기초 체력과 태권도의 몸쓰임, 체형 교정'],['좋은 마음','사회성, 단체생활, 상호존중, 도전, 과정의 소중함'],['좋은 습관','마음공부 프로젝트, 인성교육'],['좋은 경험','각종 대회, 체험학습, 도장 교육행사']];
+const REASONS=['체력·건강','키 성장·체형','자신감','인성·예의','친구·사회성','집중력','방과후 돌봄','품띠·단증','아이가 하고 싶어 해서','형제·친구가 다녀서','대회·시범 도전'];
+const KIDWHY=['멋있어서','친구가 다녀서','형·누나·언니·오빠처럼','강해지고 싶어서','발차기 하고 싶어서','엄마 아빠가 가자고 해서','아직 잘 몰라요'];
+const RESULT=['바로 등록','체험 수업 예약','보류(고민 중)'];
+const DECIDE=['오늘 결정','배우자와 상의','아이와 상의'];
+const GENDER=['남','여'];
+const MONTHS=['1개월','3개월','6개월','12개월'];
+const PAY=['카드','계좌이체','현금'];
+const REGDO=['수업 시간표 전달','첫 수업 준비물 안내','차량 시간 안내','단체 대화방 초대','도복 주문','승급심사 일정 안내','결석 연락 방법 안내'];
+const BRING=['편한 운동복 (도복은 등록 후 준비해요)','물병','옷과 물건에 이름 쓰기','양말은 벗고 맨발로 수련해요'];
+const AGREE=[
+  ['개인정보 수집·이용 동의 (필수)','수련 상담 목적으로 아이 이름·나이·학교, 보호자 성함·연락처를 수집합니다. 미등록 상담 기록은 마지막 수정 후 3개월 뒤 삭제 예정입니다. 동의를 거부할 권리가 있으나, 거부 시 상담 기록을 저장할 수 없습니다.'],
+  ['환불 규정 안내 확인 (필수)',''],
+  ['건강·특이사항 확인 (필수)','상담 때 알려 드린 건강 상태와 특이사항이 사실이며, 변화가 생기면 바로 알리겠습니다.'],
+  ['건강정보 수집·이용 동의 (선택, 등록 확정 시에만 저장)','건강 관련 정보(알레르기·천식·아토피 등)를 안전한 수련 지도 목적으로 수집합니다. 등록이 확정될 때만 저장되며, 거부해도 상담 진행에 불이익이 없습니다.'],
+  ['차량 안전 수칙 확인 (차량 이용 시)',''],
+  ['수련 사진·영상 활용 동의 (선택)','수업·심사·행사 모습을 도장 소식, 블로그, SNS에 쓰는 데 동의합니다. 거부해도 등록에 불이익이 없습니다.'],
+  ['안내 문자 수신 동의 (선택)','수업 일정, 심사, 행사 안내를 문자나 카카오톡으로 받습니다.']
+];
+const AGREE_BASIC_REQ = '개인정보 수집·이용 동의 (필수)';
+const AGREE_HEALTH    = '건강정보 수집·이용 동의 (선택, 등록 확정 시에만 저장)';
+
+// ── 헬퍼 ─────────────────────────────────────────────────────────
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const g   = k => S.f[k];
+const arr = k => Array.isArray(S.f[k]) ? S.f[k] : [];
+const M   = (a,b) => S.cust ? b : a;
+const grp = () => GROUPS.find(x => x.k === g('group'));
+const kid = () => g('kname') ? esc(g('kname')) : '우리 아이';
+const jo  = (w,a,b) => { const c=String(w).charCodeAt(String(w).length-1); return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b); };
+const kidJ= (a,b) => jo(kid(),a,b);
+const dn  = () => esc(SET.name||'우리 도장');
+const coachRows = () => String(SET.coaches||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]);
+const getPick   = () => [...(SET.pickupLocations||[]), '기타 장소'];
+const getTT     = () => SET.timetable||[];
+const getUni    = () => { const u=Array.isArray(SET.uniformTypesList)&&SET.uniformTypesList.length?[...SET.uniformTypesList]:null; return u?[...u,'이미 있음']:['이미 있음']; };
+const getLife   = () => { const l=Array.isArray(SET.lifeGuide)&&SET.lifeGuide.length ? SET.lifeGuide : [{title:'첫 주는 이렇게 보내요',body:'첫 수업 날은 10분 일찍 와서 사범님과 인사해요. 첫 주에는 도장 예절과 자리, 줄 서는 법을 먼저 배워요.'},{title:'도장 생활 약속',body:'도복과 띠는 단정하게. 도장에 오면 옷을 갈아입고 짐을 정리한 뒤 사범님께 인사해요.'},{title:'결석과 연락',body:'빠질 때는 미리 연락해 주세요. 아이가 "힘들어서 그만하고 싶어요"라고 하면 바로 판단하지 마시고 도장으로 연락 주세요.'},{title:'차량 이용',body:'_carInfo'},{title:'승급심사',body:'정기 승급심사로 띠가 바뀌어요.'},{title:'행사와 방학 특강',body:null},{title:'대회와 시범단',body:null},{title:'부모님과의 소통',body:'궁금한 점은 언제든 도장으로 연락 주세요.'}]; return l; };
+
+// ── UI 빌더 ───────────────────────────────────────────────────────
+const chips = (k,list,multi=true,cls='') => `<div class="chips ${cls}">${list.map((t,i)=>{const on=multi?arr(k).includes(t):g(k)===t;return `<label class="chip"><input type="${multi?'checkbox':'radio'}" name="${k}" id="${k}_${i}" data-k="${k}" data-v="${esc(t)}" ${on?'checked':''}><span>${esc(t)}</span></label>`}).join('')}</div>`;
+const txt   = (k,ph='',type='text') => `<input type="${type}" id="${k}" data-k="${k}" value="${esc(g(k))}" placeholder="${esc(ph)}">`;
+const area  = (k,ph='') => `<textarea id="${k}" data-k="${k}" placeholder="${esc(ph)}">${esc(g(k))}</textarea>`;
+const coach = (t,b) => `<div class="coach"><b>지도자 팁: ${t}</b>${b}</div>`;
+const asks  = a => `<div class="asks coach plain">${a.map(q=>`<p class="ask">${q}</p>`).join('')}</div>`;
+const wave  = '<svg class="hw" viewBox="0 0 170 10" aria-hidden="true"><path d="M2 5 Q8 0 14 5 T26 5 T38 5 T50 5 T62 5 T74 5 T86 5 T98 5 T110 5 T122 5 T134 5 T146 5 T158 5 T168 5" fill="none" stroke="#93cfa4" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const head  = (_,lead,clead) => { const i=S.step; return `<div class="head"><span class="num">${i+1}</span><h2>${M(STEPS[i],CSTEPS[i])}</h2></div>${wave}<p class="lead">${M(lead,clead)}</p>`; };
+const ratio = gr => `<div class="ratio"><div class="bar"><span class="p" style="flex:${100-gr.tkd}">놀이 ${100-gr.tkd}</span><span class="t" style="flex:${gr.tkd}">태권도 ${gr.tkd}</span></div></div>`;
+const sel   = (list,key) => list.filter(x=>arr(key).includes(x[0]));
+
+// ── 단계별 뷰 ─────────────────────────────────────────────────────
+const V0 = [
+// 0: 기본 정보
+() => head(0,'편하게 인사하고, 아이 이름을 불러 주며 시작해요.','만나서 반가워요. 아이에 대해 몇 가지만 여쭤볼게요.')+
+coach('첫인상','부모님보다 아이에게 먼저 인사하고 이름을 불러 주세요. 아이 눈높이로 앉아 쉬운 질문으로 시작하면 마음이 열려요.')+
+`<div class="grid2 block"><div><label class="f" for="kname">아이 이름</label>${txt('kname','예: 김태랑')}</div><div><label class="f" for="pname">보호자 성함</label>${txt('pname','예: 이엄마')}</div>
+<div><label class="f" for="school">다니는 유치원·학교</label>${txt('school','예: OO초 2학년')}</div><div class="coach plain"><label class="f" for="date">상담일</label>${txt('date','','date')}</div></div>
+<div class="block"><h3>연령대</h3>${chips('group',GROUPS.map(x=>x.k),false)}</div>
+<div class="block"><h3>성별</h3>${chips('gender',GENDER,false)}</div>
+<div class="block"><h3>어떻게 알고 오셨어요?</h3>${chips('route',['형제·자매가 다녀요','친구 소개','간판을 보고','네이버·지도 검색','SNS','전단·현수막','시범 공연을 보고'])}</div>
+<div class="block"><h3>태권도 경험</h3>${chips('exp',['처음이에요','다른 도장에 다녔어요','이 도장에 다녔었어요'],false)}${g('exp')==='다른 도장에 다녔어요'?`<div style="margin-top:10px">${txt('expMemo','띠, 기간, 그만둔 이유')}</div>`:''}</div>`,
+
+// 1: 아이 기질
+() => head(1,'연령마다 부모님이 바라는 것이 달라요. 가장 바라는 것을 골라 주세요.','아이에 대해 편하게 이야기해 주세요.')+
+asks(['부모님께: "아이가 처음 가는 곳에서는 보통 어떤 모습이에요?"','아이에게: "태권도장에서 뭐가 제일 해 보고 싶어?"'])+
+coach('기질 듣기','여러 개를 골라도 돼요. 고른 기질마다 지도 방법이 나오고, 성장 계획에 그대로 들어가요.')+
+`<div class="block"><h3>${M('부모님이 보는 아이 모습','우리 아이는요')}</h3>${chips('temper',TEMPER.map(x=>x[0]))}
+${arr('temper').length?`<div class="answers">${sel(TEMPER,'temper').map(t=>`<div class="ans"><b>${esc(t[0])}</b>${esc(t[2])}${S.cust?'':`<span class="tip">${esc(t[1])}</span>`}</div>`).join('')}</div>`:`<p class="note">${M('기질을 고르면 지도 방법이 나와요.','해당하는 모습을 눌러 보세요.')}</p>`}</div>
+<div class="block"><h3>${M('아이가 직접 고른 좋아하는 것','태권도장에서 뭐가 제일 하고 싶어?')}</h3>${chips('likes',LIKES,true,'big')}</div>
+<div class="block coach plain"><h3>상담 중 아이 모습</h3>${chips('mood',MOOD,false)}</div>
+<div class="block coach plain"><label class="f" for="kidSay">아이가 한 말</label>${txt('kidSay','예: "형아처럼 발차기 높이 하고 싶어요"')}</div>`,
+
+// 2: 부모님 바람
+() => { const gr=grp(); return head(2,'연령마다 부모님이 바라는 것이 달라요.','태권도를 통해 아이가 어떻게 자라길 바라세요?')+
+asks(['"1년 뒤에 아이가 어떤 모습이면 정말 좋겠다 싶으세요?"'])+
+coach('바람 듣기','부모님이 말한 한 가지를 그대로 적어 두면, 성장 계획의 목표가 돼요.')+
+(gr?`<div class="block"><h3>${esc(gr.k)} 부모님이 많이 바라는 것</h3>${chips('hopes',gr.hopes)}</div>`:`<p class="warn">1단계에서 연령대를 먼저 골라 주세요.</p>`)+
+`<div class="block"><label class="f" for="hopeOne">${M('부모님이 가장 바라는 한 가지 (들은 그대로)','가장 바라는 한 가지')}</label>${area('hopeOne','예: 친구들 앞에서 자기 생각을 말할 수 있는 아이가 됐으면')}</div>
+<div class="block coach plain"><label class="f" for="hopeWhy">그렇게 생각하신 계기</label>${txt('hopeWhy','예: 유치원 발표회 때 울었어요')}</div>`; },
+
+// 3: 걱정 풀기
+() => head(3,'부모님 걱정은 먼저 꺼내서 풀어 드려요.','처음 보내실 때 많이 궁금해하시는 것들이에요.')+
+asks(['"보내시기 전에 걱정되는 거 있으세요? 다들 비슷한 걱정 하세요."'])+
+`<div class="block"><h3>${M('부모님이 말한 걱정','궁금한 점')}</h3>${chips('concern',CONCERN.map(c=>c[0]))}
+${arr('concern').length?`<div class="answers">${sel(CONCERN,'concern').map(c=>`<div class="ans"><b>${esc(c[0])}</b>${esc(concernBody(c))}${!S.cust&&c[2]?`<span class="tip">${esc(c[2])}</span>`:''}</div>`).join('')}</div>`:`<p class="note">${M('걱정을 고르면 답변이 나와요.','궁금한 것을 누르면 답이 나와요.')}</p>`}</div>
+<div class="block coach plain"><label class="f" for="concernMemo">그 밖의 걱정</label>${area('concernMemo')}</div>`,
+
+// 4: 건강과 안전
+() => head(4,'아이 안전을 위해 꼭 확인해요.','아이가 안전하게 운동할 수 있도록 알려 주세요.')+
+coach('안전','알레르기는 간식·행사 때, 천식은 고강도 운동 때 중요해요.')+
+`<div class="block"><h3>해당하는 것</h3>${chips('health',HEALTH)}${arr('health').length?`<div style="margin-top:12px">${area('healthMemo','자세히 알려 주세요. 예: 땅콩 알레르기, 운동 후 기침')}</div>`:''}</div>
+<div class="block"><h3>지도자가 알면 좋은 것</h3>${area('careMemo','예: 큰 소리에 놀라요, 왼손잡이예요')}</div>`,
+
+// 5: 시간과 차량
+() => { const gr=grp(); const TT=getTT(); const ttGroups=SET.timetableGroups||{}; const rows=gr?ttGroups[gr.k]||[]:[];
+return head(5,'아이 연령에 맞는 수업이 표에 표시돼요.','아이 나이에 맞는 수업 시간이 표시돼 있어요.')+
+asks(['"다른 학원 끝나는 시간이 어떻게 되세요?"'])+
+(TT.length?`<div class="block"><h3>수련 시간표</h3><div class="scroll"><table class="tt"><thead><tr><th>부</th><th>시간</th><th>3층</th><th>4층</th></tr></thead><tbody>${TT.map((r,i)=>`<tr class="${rows.includes(i)?'fit':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2]||'')}</td><td>${esc(r[3]||'')}</td></tr>`).join('')}</tbody></table></div>${gr?`<p class="note">${esc(gr.k)}에 맞는 수업을 표시했어요.</p>`:''}</div>`:
+`<div class="block"><p class="note">도장 설정에서 시간표를 추가해 주세요.</p></div>`)+
+(TT.length?`<div class="block"><h3>다닐 수업</h3>${chips('cls',TT.map(r=>`${r[0]} ${r[1]}`),false)}</div>`:`<div class="block"><label class="f" for="clsTxt">다닐 수업</label>${txt('clsTxt','예: 3부 5:00~5:50')}</div>`)+
+`<div class="block"><h3>오고 가는 방법</h3>${chips('ride',RIDE,false)}</div>
+${g('ride')==='차량 이용'?`<div class="block"><h3>승차 장소</h3>${(SET.pickupLocations||[]).length?chips('pick',getPick(),false):`${txt('pickMemo','승차 장소를 입력하세요')}`}${g('pick')==='기타 장소'?`<div style="margin-top:10px">${txt('pickMemo','장소를 적어 주세요')}</div>`:''}<p class="note" style="white-space:pre-line">${esc(SET.car||'')}</p></div>`:''}`; },
+
+// 6: 성장 계획
+() => { const gr=grp(),t=sel(TEMPER,'temper'); return head(6,'지금까지 들은 내용으로 아이 맞춤 성장 계획이 만들어졌어요.','우리 아이를 위한 계획이에요.')+
+coach('성장 계획','도장 자랑보다 "이 아이를 어떻게 키울지"를 말하는 단계예요. 부모님 바람과 아이 기질을 그대로 읽어 주며 설명하면 신뢰가 생겨요.')+
+`<article class="plan"><h3>${kidJ('을','를')} 위한 ${dn()} 성장 계획</h3>
+${arr('why').length||g('whyOne')||arr('kidWhy').length?`<section><b>태권도를 시작하는 이유</b><ul>${arr('why').length||g('whyOne')?`<li>부모님: ${esc([...arr('why'),g('whyOne')].filter(Boolean).join(', '))}</li>`:''}${arr('kidWhy').length?`<li>${kid()}: ${esc(arr('kidWhy').join(', '))}</li>`:''}</ul></section>`:''}
+${gr?`<section><b>${esc(gr.k)} 수업 비율</b>${ratio(gr)}<ul class="offer">${gr.offer.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></section>`:''}
+${arr('hopes').length||g('hopeOne')?`<section><b>부모님이 바라는 모습</b><ul>${arr('hopes').map(h=>`<li>${esc(h)}</li>`).join('')}${g('hopeOne')?`<li>${esc(g('hopeOne'))}</li>`:''}</ul></section>`:''}
+${t.length?`<section><b>${kid()}에게는 이렇게 가르쳐요</b><ul>${t.map(x=>`<li>${esc(x[2])}</li>`).join('')}</ul></section>`:''}
+${arr('likes').length?`<section><b>${kidJ('이','가')} 좋아하는 것으로 시작해요</b>${esc(arr('likes').join(', '))}</section>`:''}
+<section><b>이렇게 성장을 확인해요</b><ul><li>대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.</li><li>매주 인성교육 프로젝트를 해요.</li></ul></section>
+</article>`+
+(S.cust?'':`<div class="block coach"><b>설명한 것 체크</b>${chips('progDone',['시작 이유','수업 비율','기질별 지도 방법','심사와 성장 확인'])}</div>`); },
+
+// 7: 비용 안내
+() => head(7,'모든 비용을 한 번에 투명하게 안내해요.','추가로 드는 비용까지 미리 모두 안내해 드려요.')+
+coach('비용','형제가 이미 다니면 형제 할인을 꼭 안내하세요.')+
+`<div class="block">${[['교육비',SET.fee],['형제 할인',SET.sibling],['도복',SET.uniform],['승급심사비',SET.exam]].map(c=>`<div class="cost"><span>${c[0]}</span><b>${esc(c[1]||'상담 시 안내')}</b></div>`).join('')}</div>
+<div class="block coach plain"><label class="f" for="costMemo">비용 메모</label>${txt('costMemo','예: 형제 할인 적용')}</div>`,
+
+// 8: 마무리
+() => head(8,'결정을 서두르지 말고, 아이가 직접 해 볼 수 있게 체험을 권해요.','아이가 직접 해 보고 결정해도 괜찮아요.')+
+asks(['아이에게: "다음에 와서 친구들이랑 같이 해 볼래?"'])+
+coach('마무리','부모님보다 아이가 "또 오고 싶다"고 말하는 게 가장 큰 결정 이유가 돼요.')+
+`<div class="block coach plain"><h3>상담 결과</h3>${chips('result',RESULT,false)}</div>
+<div class="grid2 block"><div><label class="f" for="trial">체험 수업 날짜</label>${txt('trial','','date')}</div><div class="coach plain"><label class="f" for="follow">다시 연락할 날짜</label>${txt('follow','','date')}</div></div>
+<div class="block"><h3>체험 날 준비물</h3><ul class="bring">${BRING.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+<div class="block coach plain"><h3>결정은 누구와 하시나요?</h3>${chips('decide',DECIDE,false)}</div>
+<div class="block coach plain"><label class="f" for="memo">지도자 메모</label>${area('memo','분위기, 결정에 영향을 준 점')}</div>`,
+
+// 9: 등록 카드
+() => head(9,'등록을 결정했다면 등록 카드를 함께 채워요.','함께하기 전에 꼭 필요한 내용이에요.')+
+coach('등록 카드','원생 → 보호자 → 수업·차량 → 결제 → 동의 순서로 진행하세요.')+
+`<section class="reg"><h3>원생 정보</h3><div class="grid2">
+<div><label class="f" for="kname2">아이 이름</label><input type="text" id="kname2" data-k="kname" value="${esc(g('kname'))}"></div><div><label class="f" for="birth">생년월일</label>${txt('birth','','date')}</div>
+<div><label class="f" for="school2">유치원·학교, 학년</label><input type="text" id="school2" data-k="school" value="${esc(g('school'))}"></div><div><span class="f">성별</span>${chips('gender',GENDER,false)}</div></div></section>
+<section class="reg"><h3>보호자</h3><div class="grid2">
+<div><label class="f" for="pname2">보호자 성함</label><input type="text" id="pname2" data-k="pname" value="${esc(g('pname'))}"></div><div><span class="f">관계</span>${chips('prel',['어머니','아버지','조부모','기타'],false)}</div>
+<div><label class="f" for="pphone">보호자 연락처</label>${txt('pphone','010-0000-0000')}</div><div><label class="f" for="pphone2">다른 보호자 연락처</label>${txt('pphone2','비상시 연락할 번호')}</div></div></section>
+<section class="reg"><h3>수업과 차량</h3><div class="grid2">
+<div><label class="f" for="firstDay">첫 수업 날짜</label>${txt('firstDay','','date')}</div><div><label class="f" for="size">도복 치수</label>${txt('size','예: 130')}</div></div>
+${getTT().length?`<div class="block" style="margin-top:16px"><span class="f">수업</span>${chips('cls',getTT().map(r=>`${r[0]} ${r[1]}`),false)}</div>`:''}
+${getUni().length>1?`<div class="block"><span class="f">도복 종류</span>${chips('uni',getUni(),false)}</div>`:''}
+<div class="block"><span class="f">오고 가는 방법</span>${chips('ride',RIDE,false)}</div>
+${g('ride')==='차량 이용'?`<div class="grid2"><div><span class="f">승차 장소</span>${(SET.pickupLocations||[]).length?chips('pick',getPick(),false):txt('pickMemo','승차 장소')}</div><div><label class="f" for="dropAt">하차 장소</label>${txt('dropAt','예: 아파트 정문')}</div></div>`:''}</section>
+<section class="reg coach plain"><h3>결제</h3>
+<div class="block"><span class="f">등록 기간</span>${chips('months',MONTHS,false)}</div>
+<div class="block"><span class="f">결제 방법</span>${chips('payMethod',PAY,false)}</div>
+<div class="grid2"><div><label class="f" for="payDate">결제일</label>${txt('payDate','','date')}</div><div><label class="f" for="payAmt">결제 금액</label>${txt('payAmt','예: 160,000원')}</div></div></section>
+<section class="reg"><h3>동의와 확인</h3><div class="agrees">${AGREE.map((a,i)=>{
+  if(i===4&&g('ride')!=='차량 이용')return '';
+  const isHealth=(a[0]===AGREE_HEALTH);
+  const body=i===1?(SET.refund?esc(SET.refund):`<span class="coach plain">도장 설정에 환불 규정을 적어 두면 여기에 보여요.</span>`):i===4?esc(SET.car||''):esc(a[1]);
+  return `<label class="cbox ag"><input type="${isHealth?'checkbox':'checkbox'}" id="agree${i}" data-k="${isHealth?'healthAgree':'agree'}" ${isHealth?`data-toggle="1"`:`data-v="${esc(a[0])}"`} ${isHealth?(g('healthAgree')?'checked':''):(arr('agree').includes(a[0])?'checked':'')}><span><b>${esc(a[0])}</b>${body}</span></label>`;
+}).join('')}</div>
+${S.cust?'':`<p class="note">${reqLeft().length?'아직 받지 않은 필수 동의: '+reqLeft().join(', '):'필수 동의를 모두 받았어요.'}</p>`}</section>
+<section class="reg coach plain"><h3>등록 후 안내</h3>${chips('regDo',REGDO)}</section>`,
+
+// 10: 원생 카드
+() => S.cust ? head(10,'','오늘 나눈 이야기를 정리했어요.')+custSummary() :
+head(10,'지도진이 한눈에 보는 원생 카드예요.','')+card()+
+`<div class="row" style="margin-top:18px">
+<button class="btn pri" id="saveRec">${S.recId?'상담 기록 업데이트':'상담 기록에 저장'}</button>
+<button class="btn" id="copy">요약 복사</button>
+${g('result')==='바로 등록'&&!S.rosterAdded?`<button class="btn" id="addStudent">수련생 명단에 추가</button>`:''}
+${g('result')==='바로 등록'&&S.rosterAdded?`<button class="btn" disabled>명단에 추가됨</button>`:''}
+<button class="btn" id="reset">새 상담 시작</button>
+<span id="saveStatus" aria-live="polite"></span>
+</div>
+<details class="raw"><summary>복사될 요약 글 보기</summary><pre class="sum" id="sumTxt">${esc(summary())}</pre></details>
+${records()}`
+];
+
+// ── 왜 태권도 (step 1) ────────────────────────────────────────────
+const vWhy = () => head(0,'상담의 출발점이에요. 부모님이 보내려는 이유와 아이가 하고 싶은 이유를 따로 들어요.','태권도를 생각하신 이유가 궁금해요.')+
+asks(['부모님께: "태권도를 보내야겠다고 생각하신 계기가 있으세요?"','아이에게: "태권도 왜 배우고 싶어?"'])+
+coach('이유 듣기','여기서 고른 이유에 맞춰 다음 단계의 도장 소개 내용이 골라져요.')+
+`<div class="block"><h3>${M('부모님이 보내려는 이유','태권도를 생각하신 이유')}</h3>${chips('why',REASONS)}</div>
+<div class="block"><label class="f" for="whyOne">${M('가장 큰 이유 (들은 그대로)','가장 큰 이유 한 가지')}</label>${txt('whyOne','예: 동생이 태어나고 자신감이 많이 줄었어요')}</div>
+<div class="block"><h3>${M('아이가 말한 이유','태권도 왜 배우고 싶어?')}</h3>${chips('kidWhy',KIDWHY,true,'big')}</div>`;
+
+// ── 도장 소개 (step 4) ────────────────────────────────────────────
+const recIntro = () => {
+  const picked=[...arr('why'),...arr('hopes')];
+  const intro=getINTRO();
+  const r=intro.map((x,i)=>[x[0],x[2].filter(t=>picked.includes(t)).length,i]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).slice(0,3).map(x=>x[0]);
+  return r.length?r:['phil','dir'];
+};
+// INTRO는 렌더 시점에 SET을 반영하도록 함수로 정의
+const getINTRO = () => {
+  const sections = [
+    ['phil','교육 철학',['체력·건강','친구·사회성','인성·예의','집중력'],()=>`<p class="motto">교육의 질은 교육자의 질을 절대 넘지 못한다</p><ul class="phil">${PHIL.map(p=>`<li><b>${p[0]}</b>${p[1]}</li>`).join('')}</ul><p class="q" style="margin:18px 0 8px">태권도장에 오는 이유가 이렇게 바뀌어 가요</p><ol class="why">${['부모님이 보내서','친구들이 있어서','사범님이 좋아서','태권도가 좋아서'].map(x=>`<li>${x}</li>`).join('')}</ol>`],
+    ['dir','연령별 교육 방향',['체력·건강','키 성장·체형','방과후 돌봄','집중력'],()=>`${GROUPS.map(gr=>`<div class="dirrow ${g('group')===gr.k?'me':''}"><b>${esc(gr.k)}${g('group')===gr.k?' (우리 아이)':''}</b>${ratio(gr)}<p>${gr.offer.join(', ')}</p></div>`).join('')}`],
+    ['course','교육과정과 심사',['품띠·단증','자신감','대회·시범 도전'],()=>`<p>${dn()}의 교육은 <b>대한태권도협회 표준교육과정</b>을 따라요. 유급자·유품자 과정으로 나뉘고, 정기 승급심사로 성장을 확인해요.</p>`],
+    ['char',(SET.name||'도장')+'의 인성교육',['인성·예의','친구·사회성','집중력'],()=>`<dl class="intro"><dt>대한태권도협회 인성교육 워크북</dt><dd>교육부 우수 인성교육 프로그램 인증.</dd><dt>직접 경험하며 배우는 인성교육</dt><dd>대회, 품새 단체전, 시범 경연, 상호존중 운동처럼 몸으로 느끼며 배워요.</dd></dl>`],
+  ];
+  if(SET.introNameStory) sections.unshift(['name',(SET.name||'도장')+'이라는 이름의 뜻',['아이가 하고 싶어 해서','형제·친구가 다녀서'],()=>`<p class="story">${esc(SET.introNameStory)}</p>`]);
+  if(coachRows().length) sections.push(['coach','지도진',['아이가 하고 싶어 해서','자신감'],()=>`<div class="coachlist">${coachRows().map(r=>`<div><b>${esc(r[0])}</b>${esc(r[1]||'')}</div>`).join('')}</div>`]);
+  if(SET.pride&&SET.pride.length) sections.push(['pride',(SET.name||'도장')+'은 달라요',['대회·시범 도전','아이가 하고 싶어 해서'],()=>`<ul class="pride">${SET.pride.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${SET.nowFeatures?`<p style="margin:14px 0 0">${esc(SET.nowFeatures)}</p>`:''}`]);
+  if(SET.parentStories&&SET.parentStories.length) sections.push(['story','부모님들이 말하는 행복한 변화',['자신감','인성·예의','체력·건강'],()=>`<div class="answers" style="margin-top:0">${SET.parentStories.map(s=>`<div class="ans"><b>"${esc(s.title)}"</b>${esc(s.body)}</div>`).join('')}</div>`]);
+  return sections;
+};
+const vIntro = () => { const rec=recIntro(); return head(0,'부모님이 고른 이유와 바람에 맞는 내용이 먼저 펼쳐져 있어요.','궁금한 것을 눌러서 보세요.')+
+coach('도장 소개','모든 내용을 다 설명하지 마세요. 추천 내용 두세 개만 아이 이야기와 이어서 설명하세요.')+
+`<div class="intros">${getINTRO().map(x=>`<details class="isec" ${rec.includes(x[0])?'open':''}><summary><span>${esc(x[1])}</span>${rec.includes(x[0])?'<em>우리 아이에게 추천</em>':''}</summary><div class="ibody">${x[3]()}</div></details>`).join('')}</div>`+
+(S.cust?'':`<div class="block coach" style="margin-top:24px"><b>소개한 것 체크</b>${chips('introDone',getINTRO().map(x=>x[1]))}</div>`); };
+
+// ── 도장 생활 안내 (step 12) ──────────────────────────────────────
+const vLife = () => head(0,'등록을 마쳤다면 도장 생활을 안내해요.','함께하게 되어 반가워요. 도장 생활을 미리 알려 드릴게요.')+
+coach('도장 생활 안내','특히 "결석과 연락", "아이가 힘들다고 할 때"는 꼭 말씀드리세요.')+
+`<div class="life">${getLife().map(l=>{
+  const title=esc(l.title);
+  let body='';
+  if(l.body===null){
+    if(l.title==='행사와 방학 특강'){
+      body=`<p>태권도의 다양성을 경험하고 부족한 부분을 채워요.</p>`+(SET.campActivities&&SET.campActivities.length?`<div class="tagrow">${SET.campActivities.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'');
+    } else if(l.title==='대회와 시범단'){
+      body=`<p>원하는 친구는 대회와 시범단에 도전할 수 있어요.</p>`+(SET.meets&&SET.meets.length?`<div class="tagrow">${SET.meets.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:'');
+    } else body='';
+  } else if(l.body==='_carInfo'){
+    body=`<p>${esc(SET.car||'도장 설정에서 차량 운행 안내를 확인하세요.')}</p>`;
+  } else {
+    body=`<p>${esc(l.body)}</p>`;
+  }
+  return `<section><h3>${title}</h3>${body}</section>`;
+}).join('')}</div>
+${SET.phone?`<p class="contact">언제든 연락 주세요. <b>${dn()} ${esc(SET.phone)}</b></p>`:''}
+${S.cust?'':`<div class="block coach" style="margin-top:24px"><b>안내한 것 체크</b>${chips('lifeDone',getLife().map(l=>l.title))}</div>`}`;
+
+const VIEWS = [V0[0], vWhy, V0[1], V0[2], vIntro, V0[3], V0[4], V0[5], V0[6], V0[7], V0[8], V0[9], vLife, V0[10]];
+
+// ── 필수 동의 체크 ────────────────────────────────────────────────
+function reqLeft() {
+  const need = AGREE.filter((a,i) => a[0].includes('필수') && a[0]!==AGREE_HEALTH && (i!==4||g('ride')==='차량 이용'));
+  return need.filter(a=>!arr('agree').includes(a[0])).map(a=>a[0].replace(/ \(.*\)/,''));
+}
+const hasBasicConsent = () => arr('agree').includes(AGREE_BASIC_REQ);
+
+// ── 원생 카드 ─────────────────────────────────────────────────────
+function card() {
+  const left=reqLeft(),tag=(t,c)=>`<span class="tag ${c||''}">${esc(t)}</span>`;
+  const kv=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+  const pickVal=g('pick')==='기타 장소'?g('pickMemo'):g('pick');
+  const ride=g('ride')==='차량 이용'?['차량',pickVal,g('dropAt')&&'하차 '+g('dropAt')].filter(Boolean).join(' / '):g('ride');
+  return `<article class="mcard"><header class="mh"><div><p class="mst">${esc(g('result')||'결과 미정')}${g('decide')?`, ${esc(g('decide'))}`:''}${S.rosterAdded?' · 명단등록':''}</p><h3>${esc(g('kname')||'이름 없음')}</h3><p class="msub">${[g('group'),g('gender'),g('school')].filter(Boolean).map(esc).join(' / ')}</p></div>
+<div class="mtags">${left.length?tag('필수 동의 남음','no'):tag('필수 동의 완료','ok')}${arr('health').length?tag('건강 확인 필요','warn'):''}${g('ride')==='차량 이용'?tag('차량'):''}${arr('agree').some(a=>a.includes('사진'))?tag('사진 동의'):''}</div></header>
+${arr('health').length||g('careMemo')?`<p class="alert"><b>수업 전 확인</b>${esc([arr('health').join(', '),g('healthMemo'),g('careMemo')].filter(Boolean).join(' / '))}</p>`:''}
+<dl class="mgrid">${kv('시작 이유',[...arr('why'),g('whyOne')].filter(Boolean).join(', '))}${kv('아이가 말한 이유',arr('kidWhy').join(', '))}${kv('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' '))}${kv('다른 연락처',g('pphone2'))}${kv('기질',arr('temper').join(', '))}${kv('좋아하는 것',arr('likes').join(', '))}
+${kv('부모님 바람',[...arr('hopes'),g('hopeOne')].filter(Boolean).join(', '))}${kv('걱정',[arr('concern').join(', '),g('concernMemo')].filter(Boolean).join(' / '))}${kv('상담 때 모습',[g('mood'),g('kidSay')].filter(Boolean).join(', '))}
+${kv('수업',g('cls')||g('clsTxt'))}${kv('오고 가기',ride)}${kv('체험 수업',g('trial'))}${kv('다시 연락',g('follow'))}${kv('첫 수업',g('firstDay'))}${kv('결제',[g('months'),g('payMethod'),g('payAmt'),g('payDate')].filter(Boolean).join(' / '))}${kv('메모',g('memo'))}</dl></article>`;
+}
+
+function custSummary() {
+  const row=(a,b)=>b?`<div class="cs"><span>${a}</span><b>${esc(b)}</b></div>`:'';
+  return `<div class="csum">${row('아이',[g('kname'),g('group')].filter(Boolean).join(', '))}${row('시작 이유',[...arr('why'),...arr('kidWhy')].filter(Boolean).join(', '))}${row('바라는 모습',[...arr('hopes'),g('hopeOne')].filter(Boolean).join(', '))}${row('좋아하는 것',arr('likes').join(', '))}${row('수업',g('cls')||g('clsTxt'))}${row('체험 수업',g('trial'))}${row('첫 수업',g('firstDay'))}</div>
+<div class="block"><h3>체험 날 준비물</h3><ul class="bring">${BRING.map(b=>`<li>${b}</li>`).join('')}</ul></div>
+${SET.phone?`<p>궁금한 점은 언제든 연락 주세요. <b>${dn()} ${esc(SET.phone)}</b></p>`:''}
+<p class="disp" style="font-size:23px;color:var(--green);margin-top:24px">행복한 변화의 시작, ${kidJ('과','와')} 함께할게요.</p>`;
+}
+
+// ── 상담 기록 목록 ────────────────────────────────────────────────
+function records() {
+  const recs = Object.entries(consultRecords).sort((a,b)=>String(b[1].f?.date||'').localeCompare(String(a[1].f?.date||'')));
+  if(!recs.length) return `<section class="recs"><h3>상담 기록</h3><p class="note">아직 저장한 상담이 없어요.</p></section>`;
+  const rows = recs.map(([id,r])=>`<tr><td>${esc(r.f?.date||'')}</td><td>${esc(r.f?.kname||'이름 없음')}</td><td>${esc(r.f?.group||'')}</td><td>${esc(r.f?.result||'미정')}</td><td>${esc(r.f?.firstDay||r.f?.trial||'')}</td><td>${esc(r.f?.follow||'')}</td><td><button class="mini" data-load="${esc(id)}">열기</button><button class="mini del" data-del="${esc(id)}">${delArm===id?'정말 삭제':'삭제'}</button></td></tr>`).join('');
+  return `<section class="recs"><h3>상담 기록 ${recs.length}건</h3><div class="scroll"><table class="stack"><thead><tr><th>상담일</th><th>아이</th><th>연령</th><th>결과</th><th>체험·첫수업</th><th>다시연락</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+function summary() {
+  const L=(a,b)=>b&&String(b).trim()?`${a}: ${b}`:null,J=k=>arr(k).join(', ');
+  return [`[${SET.name||'도장'} 어린이 상담]`,L('상담일',g('date')),L('아이',[g('kname'),g('group'),g('gender'),g('school')].filter(Boolean).join(' / ')),L('생년월일',g('birth')),L('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' ')),L('다른 연락처',g('pphone2')),L('방문 경로',J('route')),L('경험',[g('exp'),g('expMemo')].filter(Boolean).join(' / ')),'',
+    L('부모님 이유',[J('why'),g('whyOne')].filter(Boolean).join(' / ')),L('아이 이유',J('kidWhy')),L('기질',J('temper')),L('좋아하는 것',J('likes')),L('상담 때 모습',[g('mood'),g('kidSay')].filter(Boolean).join(' / ')),L('부모님 바람',J('hopes')),L('가장 바라는 것',g('hopeOne')),L('걱정',[J('concern'),g('concernMemo')].filter(Boolean).join(' / ')),'',
+    L('수업',g('cls')||g('clsTxt')),L('오고 가기',g('ride')),L('첫 수업',g('firstDay')),L('결과',g('result')),L('체험 수업',g('trial')),L('다시 연락',g('follow')),'',
+    L('메모',g('memo'))
+  ].filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+
+// ── 렌더 ─────────────────────────────────────────────────────────
+const view = document.getElementById('view'), stepsEl = document.getElementById('steps');
+const KEYS = [['kname','group'],['why','kidWhy','whyOne'],['temper','likes'],['hopes','hopeOne'],['concern'],['health','careMemo'],['cls','clsTxt','ride'],['progDone'],['costMemo'],['result'],['agree','pphone'],['lifeDone']];
+const isDone = i => KEYS[i]?.some(x=>{const v=g(x);return Array.isArray(v)?v.length:v});
+
+function renderNav() {
+  stepsEl.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('done',!!isDone(i)));
+  const N=STEPS.length-1,last=S.step>=N,n=last?8:Math.round(S.step/N*8);
+  document.getElementById('belt').innerHTML=BELT.map((c,i)=>`<i style="${i<n?`background:${c}`:''}"></i>`).join('');
+  document.getElementById('beltTxt').textContent=last?M('상담을 모두 마쳤어요','첫 상담을 마쳤어요'):`${S.step+1}단계 / ${N+1}단계`;
+}
+function render() {
+  document.body.classList.toggle('cust',S.cust);
+  document.getElementById('mCoach').setAttribute('aria-pressed',!S.cust);
+  document.getElementById('mCust').setAttribute('aria-pressed',S.cust);
+  document.getElementById('brand').textContent=SET.name||'내 도장';
+  stepsEl.innerHTML=(S.cust?CSTEPS:STEPS).map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'on':''}" ${i===S.step?'aria-current="step"':''}><b>${i+1}</b><span>${t}</span></button></li>`).join('');
+  view.innerHTML=VIEWS[S.step]()+`<div class="pager">${S.step>0?`<button class="btn" data-s="${S.step-1}">이전</button>`:'<span></span>'}${S.step<STEPS.length-1?`<button class="btn pri" data-s="${S.step+1}">다음: ${M(STEPS,CSTEPS)[S.step+1]}</button>`:''}</div>`;
+  renderNav();
+  stepsEl.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'});
+}
+
+// ── 저장 ─────────────────────────────────────────────────────────
+function buildRecordData() {
+  const f = {...S.f};
+  // 건강 정보: 동의 없거나 미등록이면 제거
+  const healthOk = g('healthAgree') && g('result')==='바로 등록';
+  if(!healthOk) { delete f.health; delete f.healthMemo; }
+  delete f.healthAgree;  // 동의 여부는 별도 필드로 저장하지 않음
+  return f;
+}
+async function doSaveRecord() {
+  const statusEl = document.getElementById('saveStatus');
+  if(statusEl) { statusEl.textContent='저장 중...'; statusEl.className=''; }
+  try {
+    const f = buildRecordData();
+    const rec = { savedAt: new Date().toISOString(), f };
+    if(S.recId) {
+      await set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec);
+    } else {
+      const newRef = push(ref(db,`academies/${academyId}/consult/records`));
+      await set(newRef, rec);
+      S.recId = newRef.key;  // 성공 후에만 설정
+    }
+    if(statusEl) { statusEl.textContent='저장됨'; statusEl.className=''; }
+    render();
+  } catch(e) {
+    console.error('save failed',e);
+    if(statusEl) { statusEl.textContent='저장 실패. 입력 내용은 유지됩니다.'; statusEl.className='err'; }
+  }
+}
+function trySaveRecord() {
+  if(!hasBasicConsent()) {
+    pendingSaveFn = doSaveRecord;
+    document.getElementById('consentDlg').classList.add('open');
+    return;
+  }
+  doSaveRecord();
+}
+
+// ── 수련생 추가 ───────────────────────────────────────────────────
+function calcAge(birthStr) {
+  if(!birthStr) return 0;
+  const b=new Date(birthStr), t=new Date();
+  let age=t.getFullYear()-b.getFullYear();
+  if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))age--;
+  return Math.max(age,0);
+}
+function openAddStudentDlg() {
+  const kname=g('kname')||'';
+  const age=calcAge(g('birth'))||0;
+  const school=g('school')||'';
+  const pphone=g('pphone')||'';
+  const firstDay=g('firstDay')||todayStr();
+  const f=document.getElementById('addStudentFields');
+  f.innerHTML=`
+<div><label class="f">이름</label><input type="text" id="as_name" value="${esc(kname)}" placeholder="아이 이름"></div>
+<div><label class="f">만 나이</label><input type="number" id="as_age" value="${age}" min="0" max="30"></div>
+<div><label class="f">학교/학년</label><input type="text" id="as_school" value="${esc(school)}" placeholder="예: OO초 2학년"></div>
+<div><label class="f">보호자 연락처</label><input type="text" id="as_phone" value="${esc(pphone)}" placeholder="010-0000-0000"></div>
+<div><label class="f">입관일</label><input type="date" id="as_joinDate" value="${esc(firstDay)}"></div>
+<div><label class="f">띠</label><select id="as_belt" style="width:100%;min-height:48px;padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px">${BELTNAME.map(b=>`<option value="${b}" ${b==='흰띠'?'selected':''}>${b}</option>`).join('')}</select></div>`;
+  document.getElementById('addStudentWarn').style.display='none';
+  document.getElementById('addStudentDlg').classList.add('open');
+}
+async function confirmAddStudent() {
+  const name  = document.getElementById('as_name').value.trim();
+  const age   = Number(document.getElementById('as_age').value)||0;
+  const school= document.getElementById('as_school').value.trim();
+  const phone = document.getElementById('as_phone').value.trim();
+  const jDate = document.getElementById('as_joinDate').value;
+  const belt  = document.getElementById('as_belt').value;
+  if(!name) { showAddWarn('이름을 입력해 주세요.'); return; }
+  const dups = Object.values(students).filter(s=>s.name===name);
+  if(dups.length) {
+    const warn=document.getElementById('addStudentWarn');
+    warn.textContent=`"${esc(name)}"이(가) 이미 명단에 있어요. 그래도 추가할까요? (두 번 더 클릭하면 추가됩니다)`;
+    warn.style.display='block';
+    warn.dataset.confirmed=(warn.dataset.confirmed||'0')==='0'?'1':'2';
+    if(warn.dataset.confirmed!=='2') return;
+  }
+  try {
+    const newRef = push(ref(db,`academies/${academyId}/exam/students`));
+    await set(newRef,{name,age,belt,grade:'',school,parentPhone:phone,joinDate:jDate||todayStr()});
+    students[newRef.key]={name,age,belt,school,parentPhone:phone,joinDate:jDate||todayStr()};
+    S.rosterAdded=true;
+    if(S.recId) {
+      await set(ref(db,`academies/${academyId}/consult/records/${S.recId}/rosterStudentId`),newRef.key);
+    }
+    document.getElementById('addStudentDlg').classList.remove('open');
+    render();
+  } catch(e) { showAddWarn('추가 실패. 다시 시도해 주세요.'); }
+}
+function showAddWarn(msg){ const w=document.getElementById('addStudentWarn'); w.textContent=msg; w.style.display='block'; }
+
+// ── 설정 저장 ─────────────────────────────────────────────────────
+const SETF = [['name','도장 이름'],['phone','도장 연락처'],['fee','교육비'],['sibling','형제 할인'],['uniform','도복'],['exam','승급심사비'],['car','차량 운행 안내','area'],['coaches','지도진 (한 줄에 한 명: 이름 | 소개)','area'],['refund','환불 규정','area']];
+async function saveSettings() {
+  try {
+    SETF.forEach(([k])=>SET[k]=(document.getElementById('set_'+k)||{}).value?.trim()??SET[k]);
+    await set(ref(db,`academies/${academyId}/settings/consult`), SET);
+    document.getElementById('setMsg').textContent='저장됐어요.';
+    document.getElementById('brand').textContent=SET.name||'내 도장';
+    render();
+  } catch(e) { document.getElementById('setMsg').textContent='저장 실패: '+e.message; }
+}
+function openSetDlg() {
+  document.getElementById('setFields').innerHTML=SETF.map(([k,l,t])=>`<div><label class="f" for="set_${k}">${l}</label>${t==='area'?`<textarea id="set_${k}">${esc(SET[k])}</textarea>`:`<input type="text" id="set_${k}" value="${esc(SET[k])}">`}</div>`).join('');
+  document.getElementById('setMsg').textContent='';
+  document.getElementById('setFileName').textContent='';
+  document.getElementById('setDlg').classList.add('open');
+}
+
+// ── 날짜 ─────────────────────────────────────────────────────────
+function todayStr(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+
+// ── 이벤트 핸들러 ─────────────────────────────────────────────────
+const msg = t => { const c=document.getElementById('saveStatus'); if(c){c.textContent=t;c.className='';} };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]');
+  if(b){S.step=+b.dataset.s;render();window.scrollTo({top:0});return;}
+  const ld = e.target.closest('[data-load]');
+  if(ld){
+    const id=ld.dataset.load; const r=consultRecords[id];
+    if(r){S={step:STEPS.length-1,cust:false,f:JSON.parse(JSON.stringify(r.f||{})),recId:id,rosterAdded:!!r.rosterStudentId};render();window.scrollTo({top:0});}
+    return;
+  }
+  const dl = e.target.closest('[data-del]');
+  if(dl){
+    if(delArm===dl.dataset.del){
+      remove(ref(db,`academies/${academyId}/consult/records/${delArm}`)).catch(console.error);
+      if(S.recId===delArm){S.recId=null;S.rosterAdded=false;}
+      delArm=null;
+    } else { delArm=dl.dataset.del; }
+    render(); return;
+  }
+  const id=e.target.id;
+  if(id==='mCoach'){S.cust=false;render();}
+  if(id==='mCust'){S.cust=true;render();}
+  if(id==='copy')navigator.clipboard.writeText(summary()).then(()=>msg('복사했어요')).catch(()=>msg('복사 실패'));
+  if(id==='saveRec')trySaveRecord();
+  if(id==='addStudent')openAddStudentDlg();
+  if(id==='addStudentConfirm')confirmAddStudent();
+  if(id==='addStudentCancel')document.getElementById('addStudentDlg').classList.remove('open');
+  if(id==='reset')document.getElementById('dlg').classList.add('open');
+  if(id==='dlgNo')document.getElementById('dlg').classList.remove('open');
+  if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
+  if(id==='openSet')openSetDlg();
+  if(id==='setClose')document.getElementById('setDlg').classList.remove('open');
+  if(id==='setSave')saveSettings();
+  if(id==='setFileBtn')document.getElementById('setFile').click();
+  if(id==='consentYes'){
+    if(!Array.isArray(S.f.agree))S.f.agree=[];
+    if(!S.f.agree.includes(AGREE_BASIC_REQ))S.f.agree.push(AGREE_BASIC_REQ);
+    document.getElementById('consentDlg').classList.remove('open');
+    if(pendingSaveFn){pendingSaveFn();pendingSaveFn=null;}
+  }
+  if(id==='consentNo'){document.getElementById('consentDlg').classList.remove('open');pendingSaveFn=null;}
+});
+
+document.getElementById('setFile').addEventListener('change', async e => {
+  const file=e.target.files[0]; if(!file)return;
+  try {
+    const text=await file.text(); const data=JSON.parse(text);
+    const dname=data.name||'(이름 없음)';
+    if(!confirm(`"${dname}" 도장에 설정을 불러옵니다. 현재 설정을 덮어씁니다. 계속하시겠습니까?`))return;
+    const allowedKeys=['name','phone','fee','sibling','uniform','exam','car','coaches','refund','timetable','timetableGroups','pickupLocations','introNameStory','pride','nowFeatures','campActivities','meets','parentStories','lifeGuide','uniformTypesList'];
+    allowedKeys.forEach(k=>{if(data[k]!==undefined)SET[k]=data[k];});
+    document.getElementById('setFileName').textContent=file.name+' 불러옴';
+    openSetDlg();
+  } catch(err){ alert('파일 형식이 올바르지 않아요: '+err.message); }
+  e.target.value='';
+});
+
+const RERENDER=['temper','concern','health','group','exp','ride','pick','agree'];
+document.addEventListener('change', e => {
+  const t=e.target,k=t.dataset.k; if(!k)return;
+  if(t.dataset.toggle){ S.f[k]=t.checked; }
+  else if(t.type==='checkbox'){const a=arr(k).filter(x=>x!==t.dataset.v);if(t.checked)a.push(t.dataset.v);S.f[k]=a;}
+  else if(t.type==='radio')S.f[k]=t.dataset.v;
+  else return;
+  if(RERENDER.includes(k)){const y=window.scrollY;render();window.scrollTo({top:y});}
+});
+document.addEventListener('input', e => {
+  const t=e.target,k=t.dataset.k;
+  if(!k||t.type==='checkbox'||t.type==='radio')return;
+  S.f[k]=t.value;
+});
+// 모바일 stack table 헤더 레이블
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan||1;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+
+// ── Firebase 인증 & 초기화 ─────────────────────────────────────────
+onAuthStateChanged(auth, async user => {
+  if(!user){location.href='/login/';return;}
+  try {
+    const uSnap=await get(ref(db,`users/${user.uid}`));
+    if(uSnap.exists()){
+      const ud=uSnap.val();
+      const isAdmin=ud.role==='admin';
+      const isPro=ud.planType==='pro'&&(!ud.planExpiry||ud.planExpiry>Date.now());
+      const ts=ud.trialStart||null;
+      const days=ts?Math.floor((Date.now()-ts)/86400000):999;
+      const isTrial=!isPro&&ts!==null&&days<90;
+      if(!isAdmin&&!isPro&&!isTrial){location.href='/dashboard/';return;}
+    }
+  } catch(_e){console.warn('auth check',_e);}
+
+  const aidSnap=await get(ref(db,`users/${user.uid}/academyId`));
+  if(!aidSnap.exists()){location.href='/setup/';return;}
+  academyId=aidSnap.val();
+
+  if(!ALLOWED_IDS.includes(academyId)){
+    document.getElementById('loadingDiv').style.display='none';
+    document.getElementById('blockedDiv').style.display='flex';
+    return;
+  }
+
+  // 설정 로드
+  const setSnap=await get(ref(db,`academies/${academyId}/settings/consult`));
+  if(setSnap.exists()){
+    const d=setSnap.val();
+    Object.keys(SET).forEach(k=>{if(d[k]!==undefined)SET[k]=d[k];});
+  }
+
+  // 수련생 목록 로드 (중복 체크용)
+  const stuSnap=await get(ref(db,`academies/${academyId}/exam/students`));
+  if(stuSnap.exists())students=stuSnap.val();
+
+  // 상담 기록 실시간 구독
+  onValue(ref(db,`academies/${academyId}/consult/records`), snap => {
+    consultRecords=snap.exists()?snap.val():{};
+    if(S.step===STEPS.length-1&&!S.cust)render();
+  });
+
+  // 초기 날짜 설정
+  if(!g('date'))S.f.date=todayStr();
+
+  document.getElementById('loadingDiv').style.display='none';
+  document.getElementById('appDiv').style.display='block';
+  render();
+});
+</script>
+</body>
+</html>
