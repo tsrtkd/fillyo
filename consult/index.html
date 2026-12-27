@@ -447,7 +447,7 @@ coach('첫인상','부모님보다 아이에게 먼저 인사하고 이름을 �
 <div class="block"><h3>태권도 경험</h3>${chips('exp',['처음이에요','다른 도장에 다녔어요','이 도장에 다녔었어요'],false)}${g('exp')==='다른 도장에 다녔어요'?`<div style="margin-top:10px">${txt('expMemo','띠, 기간, 그만둔 이유')}</div>`:''}</div>`,
 
 // 1: 아이 기질
-() => head(1,'연령마다 부모님이 바라는 것이 달라요. 가장 바라는 것을 골라 주세요.','아이에 대해 편하게 이야기해 주세요.')+
+() => head(1,'기질을 파악하면 아이 맞춤 성장 계획이 만들어져요.','아이에 대해 편하게 이야기해 주세요.')+
 asks(['부모님께: "아이가 처음 가는 곳에서는 보통 어떤 모습이에요?"','아이에게: "태권도장에서 뭐가 제일 해 보고 싶어?"'])+
 coach('기질 듣기','여러 개를 골라도 돼요. 고른 기질마다 지도 방법이 나오고, 성장 계획에 그대로 들어가요.')+
 `<div class="block"><h3>${M('부모님이 보는 아이 모습','우리 아이는요')}</h3>${chips('temper',TEMPER.map(x=>x[0]))}
@@ -692,7 +692,7 @@ function renderNav() {
   stepsEl.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('done',!!isDone(i)));
   const N=STEPS.length-1,last=S.step>=N,n=last?8:Math.round(S.step/N*8);
   document.getElementById('belt').innerHTML=BELT.map((c,i)=>`<i style="${i<n?`background:${c}`:''}"></i>`).join('');
-  document.getElementById('beltTxt').textContent=last?M('상담을 모두 마쳤어요','첫 상담을 마쳤어요'):`${S.step+1}단계 / ${N+1}단계`;
+  document.getElementById('beltTxt').textContent=last?M('상담을 모두 마쳤어요','첫 상담을 마쳤어요'):n?`${BELTNAME[n-1]}까지 왔어요`:`${S.step+1}단계 / ${N+1}단계`;
 }
 function render() {
   document.body.classList.toggle('cust',S.cust);
