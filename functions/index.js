@@ -2766,3 +2766,62 @@ exports.revokePointLot = onCall(
     return { ok: true };
   },
 );
+
+// ─────────────────────────────────────────────────────────────
+// reportExpiredConsults
+//   매일 04:30 KST — 미등록 상담 만료 기록을 보고만 한다 (삭제 없음)
+//   대상 도장: 태사랑태권도 + 시험 도장
+// ─────────────────────────────────────────────────────────────
+const { classifyConsultRecords } = require('./consult_purge');
+
+const CONSULT_PURGE_TARGET_IDS = ['ac_mq2avp88kwmd', 'ac_mv65z0ih4o10'];
+
+exports.reportExpiredConsults = onSchedule(
+  { schedule: '30 4 * * *', timeZone: 'Asia/Seoul', region: 'asia-northeast3' },
+  async () => {
+    console.log('[보고만 함, 삭제 안 함] reportExpiredConsults 시작');
+    const now = new Date();
+
+    for (const academyId of CONSULT_PURGE_TARGET_IDS) {
+      try {
+        const snap = await db.ref(`/academies/${academyId}/consult/records`).get();
+        const records = snap.exists() ? snap.val() : {};
+        const total = Object.keys(records).length;
+
+        const { toDelete, skipped } = classifyConsultRecords(records, now);
+
+        // 건너뜀 사유별 집계
+        const skipSummary = {};
+        for (const s of skipped) {
+          skipSummary[s.reason] = (skipSummary[s.reason] || 0) + 1;
+        }
+
+        console.log(
+          `[보고만 함, 삭제 안 함] 도장=${academyId} 전체=${total}건` +
+          ` 삭제대상=${toDelete.length}건 건너뜀=${skipped.length}건`,
+          { skipSummary },
+        );
+
+        // 삭제 대상 ID·savedAt·result만 출력 (개인정보 제외)
+        for (const rec of toDelete) {
+          console.log(
+            `[보고만 함, 삭제 안 함][삭제대상] 도장=${academyId}` +
+            ` id=${rec.id} savedAt=${rec.savedAt} result=${rec.result || '(빈값)'}`,
+          );
+        }
+
+        // 확인 필요 항목도 ID·savedAt·result만 출력
+        for (const rec of skipped.filter(s => s.reason.startsWith('확인 필요') || s.reason.startsWith('명단 추가'))) {
+          console.log(
+            `[보고만 함, 삭제 안 함][확인필요] 도장=${academyId}` +
+            ` id=${rec.id} savedAt=${rec.savedAt} result=${rec.result ?? '(없음)'} reason=${rec.reason}`,
+          );
+        }
+      } catch (err) {
+        console.error(`[reportExpiredConsults] 도장=${academyId} 오류:`, err.message);
+      }
+    }
+
+    console.log('[보고만 함, 삭제 안 함] reportExpiredConsults 완료');
+  },
+);
