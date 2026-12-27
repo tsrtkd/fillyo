@@ -6,6 +6,9 @@
  * - 삭제 명령 없음 (1단계: 보고 전용)
  */
 
+/** 삭제 대상이 될 수 있는 result 허용 목록 */
+const DELETABLE_RESULTS = new Set(['체험 수업 예약', '보류(고민 중)', '']);
+
 /**
  * savedAt(ISO 문자열)에 한국시간 기준으로 정확히 3개월을 더한 Date를 반환한다.
  * 같은 날짜가 없는 달이면 그 달의 마지막 날로 맞춘다.
@@ -68,25 +71,39 @@ function classifyConsultRecords(records, now) {
   }
 
   for (const [id, record] of Object.entries(records)) {
-    // 기록 모양 이상
-    if (!record || typeof record !== 'object') {
+    // 기록 모양 이상 (배열 포함)
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
       skipped.push({ id, savedAt: undefined, result: undefined, reason: '확인 필요: 기록 형식 오류' });
       continue;
     }
 
     const { savedAt, f, rosterStudentId } = record;
 
-    // f 없음
-    if (!f || typeof f !== 'object') {
+    // f 없음 (배열 포함)
+    if (!f || typeof f !== 'object' || Array.isArray(f)) {
       skipped.push({ id, savedAt, result: undefined, reason: '확인 필요: f 필드 없음' });
+      continue;
+    }
+
+    // f.result 타입 검사: 문자열·undefined·null만 허용
+    if (f.result !== undefined && f.result !== null && typeof f.result !== 'string') {
+      skipped.push({ id, savedAt, result: f.result, reason: '확인 필요: 알 수 없는 결과 값' });
       continue;
     }
 
     const result = f.result ?? '';
 
-    // savedAt 검사
+    // savedAt 존재·타입 검사
     if (!savedAt || typeof savedAt !== 'string') {
       skipped.push({ id, savedAt, result, reason: '확인 필요: savedAt 없음' });
+      continue;
+    }
+
+    // savedAt 형식 검사: parse 후 toISOString() 왕복이 원본과 일치해야 함
+    // "1", "2027-01-01", "2027-02-30T00:00:00.000Z" 등 허용되지 않는 형식을 걸러낸다
+    const parsedSavedAt = new Date(savedAt);
+    if (isNaN(parsedSavedAt.getTime()) || parsedSavedAt.toISOString() !== savedAt) {
+      skipped.push({ id, savedAt, result, reason: '확인 필요: savedAt 형식 불일치' });
       continue;
     }
 
@@ -118,6 +135,12 @@ function classifyConsultRecords(records, now) {
       } else {
         skipped.push({ id, savedAt, result, reason: '아직 미만료: 보존' });
       }
+      continue;
+    }
+
+    // 허용 목록에 없는 result 값 → 확인 필요
+    if (!DELETABLE_RESULTS.has(result)) {
+      skipped.push({ id, savedAt, result, reason: '확인 필요: 알 수 없는 결과 값' });
       continue;
     }
 

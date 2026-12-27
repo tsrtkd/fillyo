@@ -192,6 +192,49 @@ run('KST/UTC 날짜가 다른 새벽 시간 (KST 00:30, UTC 전날 15:30)', () =
   assert(td2.length === 0, 'KST 00:00 → 아직 미만료 (00:30 도달 전)');
 });
 
+run('savedAt 형식 불일치 — 허용되지 않는 형식', () => {
+  const now = new Date(kstToUtcISO(2026, 12, 27, 10, 0, 0));
+  const records = {
+    just1:    makeRecord('1',                        '보류(고민 중)'),
+    dateOnly: makeRecord('2027-01-01',               '보류(고민 중)'),
+    feb30:    makeRecord('2027-02-30T00:00:00.000Z', '보류(고민 중)'),
+    abc5:     makeRecord('abc 5',                    '보류(고민 중)'),
+  };
+  const { toDelete, skipped } = classifyConsultRecords(records, now);
+  assert(toDelete.length === 0, '형식 불일치 savedAt → 삭제대상 없음');
+  assert(skipped.some(s => s.id === 'just1'    && s.reason.includes('확인 필요')), '"1" → 확인 필요');
+  assert(skipped.some(s => s.id === 'dateOnly' && s.reason.includes('확인 필요')), '"2027-01-01" → 확인 필요');
+  assert(skipped.some(s => s.id === 'feb30'    && s.reason.includes('확인 필요')), '"2027-02-30T00:00:00.000Z" → 확인 필요');
+  assert(skipped.some(s => s.id === 'abc5'     && s.reason.includes('확인 필요')), '"abc 5" → 확인 필요');
+});
+
+run('알 수 없는 result 값 → 확인 필요', () => {
+  const savedAt = kstToUtcISO(2026, 6, 1, 10, 0, 0);
+  const now = new Date(kstToUtcISO(2026, 12, 27, 10, 0, 0));
+  const records = {
+    registered:    makeRecord(savedAt, '등록 완료'),
+    spaceTrailing: makeRecord(savedAt, '바로 등록 '),
+    numResult:     { savedAt, f: { result: 42 } },
+  };
+  const { toDelete, skipped } = classifyConsultRecords(records, now);
+  assert(toDelete.length === 0, '알 수 없는 result → 삭제대상 없음');
+  assert(skipped.some(s => s.id === 'registered'    && s.reason.includes('확인 필요')), '"등록 완료" → 확인 필요');
+  assert(skipped.some(s => s.id === 'spaceTrailing' && s.reason.includes('확인 필요')), '"바로 등록 " (공백) → 확인 필요');
+  assert(skipped.some(s => s.id === 'numResult'     && s.reason.includes('확인 필요')), '숫자 result → 확인 필요');
+});
+
+run('기록 또는 f가 배열이면 확인 필요', () => {
+  const now = new Date(kstToUtcISO(2026, 12, 27, 10, 0, 0));
+  const records = {
+    recordIsArray: ['some', 'array'],
+    fIsArray:      { savedAt: kstToUtcISO(2026, 6, 1, 10, 0, 0), f: ['a', 'b'] },
+  };
+  const { toDelete, skipped } = classifyConsultRecords(records, now);
+  assert(toDelete.length === 0, '배열 기록/f → 삭제대상 없음');
+  assert(skipped.some(s => s.id === 'recordIsArray' && s.reason.includes('확인 필요')), '기록이 배열 → 확인 필요');
+  assert(skipped.some(s => s.id === 'fIsArray'      && s.reason.includes('확인 필요')), 'f가 배열 → 확인 필요');
+});
+
 // ── 최종 결과 ──────────────────────────────────────────────────
 console.log(`\n${'─'.repeat(50)}`);
 console.log(`결과: ${passed}개 통과 / ${failed}개 실패`);
