@@ -378,10 +378,9 @@ const CONCERN=[
 const concernBody = c => c[1]==='_carInfo' ? (SET.car||'도장 설정에서 차량 운행 안내를 확인하세요.') : c[1];
 const HEALTH=['음식 알레르기','천식','아토피','최근 다친 곳','먹는 약','발달 관련 도움 필요'];
 const RIDE=['차량 이용','부모님 픽업','혼자 걸어서'];
-const PHIL_DEFAULT=[['좋은 몸','기초 체력과 태권도의 몸쓰임, 체형 교정'],['좋은 마음','사회성, 단체생활, 상호존중, 도전, 과정의 소중함'],['좋은 습관','인성교육과 좋은 습관 만들기'],['좋은 경험','각종 대회, 체험학습, 도장 교육행사']];
 const WHY_FLOW_DEFAULT=['부모님이 보내서','친구들이 있어서','사범님이 좋아서','태권도가 좋아서'];
 const GROWTH_EXTRA_DEFAULT=['대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.'];
-const getPhil=()=>(SET.phil&&SET.phil.length)?SET.phil:PHIL_DEFAULT;
+const getPhil=()=>(SET.phil&&SET.phil.length)?SET.phil:[];
 const getWhyFlow=()=>(SET.whyFlow&&SET.whyFlow.length)?SET.whyFlow:WHY_FLOW_DEFAULT;
 const getGrowthExtra=()=>(SET.growthExtra&&SET.growthExtra.length)?SET.growthExtra:GROWTH_EXTRA_DEFAULT;
 const getMotto=()=>SET.motto||'';
@@ -591,8 +590,10 @@ const recIntro = () => {
 };
 // INTRO는 렌더 시점에 SET을 반영하도록 함수로 정의
 const getINTRO = () => {
-  const sections = [
-    ['phil','교육 철학',['체력·건강','친구·사회성','인성·예의','집중력'],()=>`${getMotto()?`<p class="motto">${esc(getMotto())}</p>`:''}<ul class="phil">${getPhil().map(p=>`<li><b>${esc(p[0])}</b>${esc(p[1])}</li>`).join('')}</ul>${getWhyFlow().length?`<p class="q" style="margin:18px 0 8px">태권도장에 오는 이유가 이렇게 바뀌어 가요</p><ol class="why">${getWhyFlow().map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`],
+  const sections = [];
+  if(getMotto()||getPhil().length||getWhyFlow().length)
+    sections.push(['phil','교육 철학',['체력·건강','친구·사회성','인성·예의','집중력'],()=>`${getMotto()?`<p class="motto">${esc(getMotto())}</p>`:''}<ul class="phil">${getPhil().map(p=>`<li><b>${esc(p[0])}</b>${esc(p[1])}</li>`).join('')}</ul>${getWhyFlow().length?`<p class="q" style="margin:18px 0 8px">태권도장에 오는 이유가 이렇게 바뀌어 가요</p><ol class="why">${getWhyFlow().map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`]);
+  sections.push(
     ['dir','연령별 교육 방향',['체력·건강','키 성장·체형','방과후 돌봄','집중력'],()=>`${GROUPS.map(gr=>`<div class="dirrow ${g('group')===gr.k?'me':''}"><b>${esc(gr.k)}${g('group')===gr.k?' (우리 아이)':''}</b>${ratio(gr)}<p>${gr.offer.join(', ')}</p></div>`).join('')}`],
     ['course','교육과정과 심사',['품띠·단증','자신감','대회·시범 도전'],()=>`<p>${dn()}의 교육은 <b>대한태권도협회 표준교육과정</b>을 따라요. 유급자·유품자 과정으로 나뉘고, 정기 승급심사로 성장을 확인해요.</p>`],
     ['char',(SET.name||'도장')+'의 인성교육',['인성·예의','친구·사회성','집중력'],()=>`<dl class="intro"><dt>대한태권도협회 인성교육 워크북</dt><dd>교육부 우수 인성교육 프로그램 인증.</dd><dt>직접 경험하며 배우는 인성교육</dt><dd>대회, 품새 단체전, 시범 경연, 상호존중 운동처럼 몸으로 느끼며 배워요.</dd></dl>`],
@@ -601,7 +602,7 @@ const getINTRO = () => {
   if(coachRows().length) sections.push(['coach','지도진',['아이가 하고 싶어 해서','자신감'],()=>`<div class="coachlist">${coachRows().map(r=>`<div><b>${esc(r[0])}</b>${esc(r[1]||'')}</div>`).join('')}</div>`]);
   if(SET.pride&&SET.pride.length) sections.push(['pride',(SET.name||'도장')+'은 달라요',['대회·시범 도전','아이가 하고 싶어 해서'],()=>`<ul class="pride">${SET.pride.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${SET.nowFeatures?`<p style="margin:14px 0 0">${esc(SET.nowFeatures)}</p>`:''}`]);
   if(SET.parentStories&&SET.parentStories.length) sections.push(['story','부모님들이 말하는 행복한 변화',['자신감','인성·예의','체력·건강'],()=>`<div class="answers" style="margin-top:0">${SET.parentStories.map(s=>`<div class="ans"><b>"${esc(s.title)}"</b>${esc(s.body)}</div>`).join('')}</div>`]);
-  (SET.extraIntroSections||[]).filter(s=>s.title&&s.body).forEach(s=>sections.push([`extra_${s.title}`,s.title,s.tags||[],()=>`<p>${esc(s.body)}</p>`]));
+  (SET.extraIntroSections||[]).filter(s=>s.title&&s.body).forEach(s=>sections.push([`extra_${s.title}`,s.title,s.tags||[],()=>`<p style="white-space:pre-line">${esc(s.body)}</p>`]));
   return sections;
 };
 const vIntro = () => { const rec=recIntro(); return head(0,'부모님이 고른 이유와 바람에 맞는 내용이 먼저 펼쳐져 있어요. 부모님이 궁금해하는 것을 함께 열어 보세요.','궁금한 것을 눌러서 보세요. 우리 아이에게 맞는 내용을 먼저 펼쳐 두었어요.')+
@@ -652,12 +653,14 @@ function card() {
   const kv=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
   const pickVal=g('pick')==='기타 장소'?g('pickMemo'):g('pick');
   const ride=g('ride')==='차량 이용'?['차량',pickVal,g('dropAt')&&'하차 '+g('dropAt')].filter(Boolean).join(' / '):g('ride');
+  const regdoLeft=REGDO.filter(x=>!arr('regDo').includes(x));
+  const lifeDoneLeft=getLife().map(l=>l.title).filter(x=>!arr('lifeDone').includes(x));
   return `<article class="mcard"><header class="mh"><div><p class="mst">${esc(g('result')||'결과 미정')}${g('decide')?`, ${esc(g('decide'))}`:''}${S.rosterAdded?' · 명단등록':''}</p><h3>${esc(g('kname')||'이름 없음')}</h3><p class="msub">${[g('group'),g('gender'),g('school')].filter(Boolean).map(esc).join(' / ')}</p></div>
 <div class="mtags">${left.length?tag('필수 동의 남음','no'):tag('필수 동의 완료','ok')}${arr('health').length?tag('건강 확인 필요','warn'):''}${g('ride')==='차량 이용'?tag('차량'):''}${arr('agree').some(a=>a.includes('사진'))?tag('사진 동의'):''}</div></header>
 ${arr('health').length||g('careMemo')?`<p class="alert"><b>수업 전 확인</b>${esc([arr('health').join(', '),g('healthMemo'),g('careMemo')].filter(Boolean).join(' / '))}</p>`:''}
-<dl class="mgrid">${kv('시작 이유',[...arr('why'),g('whyOne')].filter(Boolean).join(', '))}${kv('아이가 말한 이유',arr('kidWhy').join(', '))}${kv('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' '))}${kv('다른 연락처',g('pphone2'))}${kv('기질',arr('temper').join(', '))}${kv('좋아하는 것',arr('likes').join(', '))}
+<dl class="mgrid">${kv('시작 이유',[...arr('why'),g('whyOne')].filter(Boolean).join(', '))}${kv('아이가 말한 이유',arr('kidWhy').join(', '))}${kv('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' '))}${kv('다른 연락처',g('pphone2'))}${kv('태권도 경험',[g('exp'),g('expMemo')].filter(Boolean).join(' / '))}${kv('기질',arr('temper').join(', '))}${kv('좋아하는 것',arr('likes').join(', '))}
 ${kv('부모님 바람',[...arr('hopes'),g('hopeOne')].filter(Boolean).join(', '))}${kv('걱정',[arr('concern').join(', '),g('concernMemo')].filter(Boolean).join(' / '))}${kv('상담 때 모습',[g('mood'),g('kidSay')].filter(Boolean).join(', '))}
-${kv('수업',g('cls')||g('clsTxt'))}${kv('오고 가기',ride)}${kv('체험 수업',g('trial'))}${kv('다시 연락',g('follow'))}${kv('첫 수업',g('firstDay'))}${kv('결제',[g('months'),g('payMethod'),g('payAmt'),g('payDate')].filter(Boolean).join(' / '))}${kv('메모',g('memo'))}</dl></article>`;
+${kv('수업',g('cls')||g('clsTxt'))}${kv('오고 가기',ride)}${kv('체험 수업',g('trial'))}${kv('다시 연락',g('follow'))}${kv('첫 수업',g('firstDay'))}${kv('결제',[g('months'),g('payMethod'),g('payAmt'),g('payDate')].filter(Boolean).join(' / '))}${kv('도복',[g('uni'),g('size')&&('치수 '+g('size'))].filter(Boolean).join(' / '))}${kv('메모',g('memo'))}${kv('등록 후 안내 미완료',regdoLeft.join(', '))}${kv('생활 안내 미완료',lifeDoneLeft.join(', '))}</dl></article>`;
 }
 
 function custSummary() {
@@ -679,9 +682,22 @@ function records() {
 
 function summary() {
   const L=(a,b)=>b&&String(b).trim()?`${a}: ${b}`:null,J=k=>arr(k).join(', ');
-  return [`[${SET.name||'도장'} 어린이 상담]`,L('상담일',g('date')),L('아이',[g('kname'),g('group'),g('gender'),g('school')].filter(Boolean).join(' / ')),L('생년월일',g('birth')),L('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' ')),L('다른 연락처',g('pphone2')),L('방문 경로',J('route')),L('경험',[g('exp'),g('expMemo')].filter(Boolean).join(' / ')),'',
-    L('부모님 이유',[J('why'),g('whyOne')].filter(Boolean).join(' / ')),L('아이 이유',J('kidWhy')),L('기질',J('temper')),L('좋아하는 것',J('likes')),L('상담 때 모습',[g('mood'),g('kidSay')].filter(Boolean).join(' / ')),L('부모님 바람',J('hopes')),L('가장 바라는 것',g('hopeOne')),L('걱정',[J('concern'),g('concernMemo')].filter(Boolean).join(' / ')),'',
-    L('수업',g('cls')||g('clsTxt')),L('오고 가기',g('ride')),L('첫 수업',g('firstDay')),L('결과',g('result')),L('체험 수업',g('trial')),L('다시 연락',g('follow')),'',
+  const pickVal=g('pick')==='기타 장소'?g('pickMemo'):g('pick');
+  const pickStr=g('ride')==='차량 이용'?[pickVal&&('승차 '+pickVal),g('dropAt')&&('하차 '+g('dropAt'))].filter(Boolean).join(', '):'';
+  const agreeList=arr('agree').map(a=>a.replace(/ \(.*\)/,'')).join(', ');
+  return [
+    `[${SET.name||_academyInfo.name||'도장'} 어린이 상담]`,
+    L('상담일',g('date')),L('아이',[g('kname'),g('group'),g('gender'),g('school')].filter(Boolean).join(' / ')),L('생년월일',g('birth')),L('보호자',[g('pname'),g('prel'),g('pphone')].filter(Boolean).join(' ')),L('다른 연락처',g('pphone2')),L('방문 경로',J('route')),L('경험',[g('exp'),g('expMemo')].filter(Boolean).join(' / ')),
+    '',
+    L('부모님 이유',[J('why'),g('whyOne')].filter(Boolean).join(' / ')),L('아이 이유',J('kidWhy')),L('기질',J('temper')),L('좋아하는 것',J('likes')),L('상담 때 모습',[g('mood'),g('kidSay')].filter(Boolean).join(' / ')),L('부모님 바람',J('hopes')),L('가장 바라는 것',g('hopeOne')),L('바람의 계기',g('hopeWhy')),L('걱정',[J('concern'),g('concernMemo')].filter(Boolean).join(' / ')),
+    '',
+    L('수업',g('cls')||g('clsTxt')),L('오고 가기',g('ride')),L('승차·하차',pickStr),L('도복',[g('uni'),g('size')&&('치수 '+g('size'))].filter(Boolean).join(' / ')),L('첫 수업',g('firstDay')),L('결제',[g('months'),g('payMethod'),g('payAmt'),g('payDate')].filter(Boolean).join(' / ')),L('비용 메모',g('costMemo')),L('결과',g('result')),L('결정',g('decide')),L('체험 수업',g('trial')),L('다시 연락',g('follow')),
+    '',
+    L('받은 동의',agreeList),
+    g('healthAgree')?L('건강정보',[J('health'),g('healthMemo')].filter(Boolean).join(' / ')):null,
+    g('careAgree')?L('지도자 메모',g('careMemo')):null,
+    arr('introDone').length?L('소개한 내용',J('introDone')):null,
+    arr('lifeDone').length?L('안내한 항목',J('lifeDone')):null,
     L('메모',g('memo'))
   ].filter(x=>x!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
@@ -900,12 +916,12 @@ function buildSetBody() {
   <div><label class="f">시간표 그룹 이름</label><div class="arr-row"><input type="text" id="set_ttg0" value="${esc(gn[0]||'')}" placeholder="수업 1 이름 (예: 3층)"><input type="text" id="set_ttg1" value="${esc(gn[1]||'')}" placeholder="수업 2 이름 (예: 4층)"></div></div>
   <div><label class="f">시간표</label>${_sTT()}</div>
   ${_fld('car','차량 운행 안내','area')}
-  <div><label class="f">승차 장소</label>${_sArr('pickupLocations','장소 (예: 수미초)')}</div>
+  <div><label class="f">승차 장소</label>${_sArr('pickupLocations','장소 (예: OO초)')}</div>
 </div></details>
 <details class="sset"><summary>도장 소개</summary><div class="sset-body">
   ${_fld('introNameStory','도장 이름의 뜻','area')}
   ${_fld('motto','교육 철학 모토')}
-  <div><label class="f">교육 철학 항목</label>${_sPair('phil','제목 (예: 좋은 몸)','설명 (예: 기초 체력)')}</div>
+  <div><label class="f">교육 철학 항목</label>${_sPair('phil','제목 (예: 도전정신)','설명 (예: 포기하지 않는 힘)')}</div>
   <div><label class="f">도장에 오는 이유의 변화</label>${_sArr('whyFlow','단계 (예: 사범님이 좋아서)')}</div>
   ${_fld('coaches','지도진 (한 줄에 한 명: 이름 | 소개)','area')}
   <div><label class="f">도장 자랑거리</label>${_sArr('pride','자랑거리 한 줄')}</div>
