@@ -596,8 +596,9 @@ const getINTRO = () => {
   sections.push(
     ['dir','연령별 교육 방향',['체력·건강','키 성장·체형','방과후 돌봄','집중력'],()=>`${GROUPS.map(gr=>`<div class="dirrow ${g('group')===gr.k?'me':''}"><b>${esc(gr.k)}${g('group')===gr.k?' (우리 아이)':''}</b>${ratio(gr)}<p>${gr.offer.join(', ')}</p></div>`).join('')}`],
     ['course','교육과정과 심사',['품띠·단증','자신감','대회·시범 도전'],()=>`<p>${dn()}의 교육은 <b>대한태권도협회 표준교육과정</b>을 따라요. 유급자·유품자 과정으로 나뉘고, 정기 승급심사로 성장을 확인해요.</p>`],
-    ['char',(SET.name||'도장')+'의 인성교육',['인성·예의','친구·사회성','집중력'],()=>`<dl class="intro"><dt>대한태권도협회 인성교육 워크북</dt><dd>교육부 우수 인성교육 프로그램 인증.</dd><dt>직접 경험하며 배우는 인성교육</dt><dd>대회, 품새 단체전, 시범 경연, 상호존중 운동처럼 몸으로 느끼며 배워요.</dd></dl>`],
-  ];
+  );
+  if(!(SET.extraIntroSections||[]).some(s=>s.title&&s.body&&s.title.includes('인성교육')))
+    sections.push(['char',(SET.name||'도장')+'의 인성교육',['인성·예의','친구·사회성','집중력'],()=>`<dl class="intro"><dt>대한태권도협회 인성교육 워크북</dt><dd>교육부 우수 인성교육 프로그램 인증.</dd><dt>직접 경험하며 배우는 인성교육</dt><dd>대회, 품새 단체전, 시범 경연, 상호존중 운동처럼 몸으로 느끼며 배워요.</dd></dl>`]);
   if(SET.introNameStory) sections.unshift(['name',(SET.name||'도장')+'이라는 이름의 뜻',['아이가 하고 싶어 해서','형제·친구가 다녀서'],()=>`<p class="story">${esc(SET.introNameStory)}</p>`]);
   if(coachRows().length) sections.push(['coach','지도진',['아이가 하고 싶어 해서','자신감'],()=>`<div class="coachlist">${coachRows().map(r=>`<div><b>${esc(r[0])}</b>${esc(r[1]||'')}</div>`).join('')}</div>`]);
   if(SET.pride&&SET.pride.length) sections.push(['pride',(SET.name||'도장')+'은 달라요',['대회·시범 도전','아이가 하고 싶어 해서'],()=>`<ul class="pride">${SET.pride.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${SET.nowFeatures?`<p style="margin:14px 0 0">${esc(SET.nowFeatures)}</p>`:''}`]);
