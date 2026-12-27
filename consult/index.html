@@ -321,6 +321,7 @@ let pendingSaveFn = null; // 개인정보 동의 후 실행할 저장 함수
 let _saving = false;
 let _adding = false;
 let _pendingStudentRef = null; // 중복 추가 방지용 — 성공 전까지 같은 키 재사용
+let _pendingRecordRef  = null; // 첫 저장 확인 전까지 같은 키 재사용 (S.recId는 성공 후에만 설정)
 let _statusText = '', _statusErr = false;
 
 function withTimeout(promise, ms) {
@@ -740,9 +741,11 @@ async function doSaveRecord() {
       if(existing?.rosterStudentId) rec.rosterStudentId = existing.rosterStudentId;
       await withTimeout(set(ref(db,`academies/${academyId}/consult/records/${S.recId}`), rec), 10000);
     } else {
-      const newRef = push(ref(db,`academies/${academyId}/consult/records`));
-      S.recId = newRef.key; // await 전에 먼저 저장 — 타임아웃 후 재시도 시 같은 키 사용
-      await withTimeout(set(newRef, rec), 10000);
+      if(!_pendingRecordRef)
+        _pendingRecordRef = push(ref(db,`academies/${academyId}/consult/records`));
+      await withTimeout(set(_pendingRecordRef, rec), 10000);
+      S.recId = _pendingRecordRef.key; // 성공 후에만 설정 — 버튼은 여기까지 와야 활성화
+      _pendingRecordRef = null;
     }
     // 동의 날짜를 S.f에 반영해 재저장 시 날짜가 갱신되지 않도록 보존
     if(f.healthAgreeDate && !S.f.healthAgreeDate) S.f.healthAgreeDate = f.healthAgreeDate;
@@ -811,13 +814,16 @@ async function confirmAddStudent(force=false) {
   _adding = true;
   document.getElementById('addStudentDupActions').style.display='none';
   try {
-    if(S.recId) {
-      const freshSnap = await withTimeout(get(ref(db,`academies/${academyId}/consult/records/${S.recId}`)), 10000);
-      if(freshSnap.exists() && freshSnap.val().rosterStudentId) {
-        S.rosterAdded=true; _pendingStudentRef=null;
-        document.getElementById('addStudentDlg').classList.remove('open');
-        render(); return;
-      }
+    // 추가 직전 DB에서 상담 기록 존재 확인
+    const freshSnap = await withTimeout(get(ref(db,`academies/${academyId}/consult/records/${S.recId}`)), 10000);
+    if(!freshSnap.exists()) {
+      showAddWarn('상담 기록이 저장되지 않았어요. 먼저 저장해 주세요.');
+      return;
+    }
+    if(freshSnap.val().rosterStudentId) {
+      S.rosterAdded=true; _pendingStudentRef=null;
+      document.getElementById('addStudentDlg').classList.remove('open');
+      render(); return;
     }
     const studentData = {name,age,belt,grade:'',school,parentPhone:phone,joinDate:jDate||todayStr()};
     // 수련생 추가 + 상담 기록 연결을 단일 원자적 write로 처리
@@ -911,7 +917,7 @@ function _readSetDom() {
   s.timetableGroupNames=[(document.getElementById('set_ttg0')||{}).value?.trim()||'',(document.getElementById('set_ttg1')||{}).value?.trim()||''].filter(Boolean);
   ['uniformTypesList','pickupLocations','pride','campActivities','meets','whyFlow','growthExtra'].forEach(k=>{const list=document.querySelector(`.arr-list[data-arr="${k}"]`);s[k]=list?[...list.querySelectorAll('.arr-row input')].map(i=>i.value.trim()).filter(Boolean):(Array.isArray(gset(k))?gset(k):[]);});
   const ttL=document.querySelector('.arr-list[data-arr="timetable"]');
-  if(ttL){const ttRows=[...ttL.querySelectorAll('.arr-row')];s.timetable=ttRows.map(row=>{const ins=row.querySelectorAll('input:not([type=checkbox])');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||'',ins[2]?.value.trim()||'',ins[3]?.value.trim()||''];}).filter(r=>r[0]||r[1]);const tg={};ttRows.forEach((row,ri)=>{row.querySelectorAll('[data-ttgrp]').forEach(cb=>{if(cb.checked){const gk=cb.dataset.ttgrp;if(!tg[gk])tg[gk]=[];tg[gk].push(ri);}});});s.timetableGroups=tg;}
+  if(ttL){const ttRows=[...ttL.querySelectorAll('.arr-row')];const tg={};let fi=-1;s.timetable=[];ttRows.forEach(row=>{const ins=row.querySelectorAll('input:not([type=checkbox])');const r=[ins[0]?.value.trim()||'',ins[1]?.value.trim()||'',ins[2]?.value.trim()||'',ins[3]?.value.trim()||''];if(r[0]||r[1]){fi++;s.timetable.push(r);row.querySelectorAll('[data-ttgrp]').forEach(cb=>{if(cb.checked){const gk=cb.dataset.ttgrp;if(!tg[gk])tg[gk]=[];tg[gk].push(fi);}});}});s.timetableGroups=tg;}
   else{s.timetable=Array.isArray(gset('timetable'))?gset('timetable'):[];s.timetableGroups=gset('timetableGroups')||{};}
   const phL=document.querySelector('.arr-list[data-arr="phil"]');s.phil=phL?[...phL.querySelectorAll('.arr-row')].map(row=>{const ins=row.querySelectorAll('input');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||''];}).filter(r=>r[0]):(Array.isArray(gset('phil'))?gset('phil'):[]);
   const psL=document.querySelector('.arr-list[data-arr="parentStories"]');s.parentStories=psL?[...psL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('parentStories'))?gset('parentStories'):[]);
@@ -995,7 +1001,7 @@ document.addEventListener('click', e => {
   if(id==='addStudentCancel')document.getElementById('addStudentDlg').classList.remove('open');
   if(id==='reset')document.getElementById('dlg').classList.add('open');
   if(id==='dlgNo')document.getElementById('dlg').classList.remove('open');
-  if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};_pendingStudentRef=null;_statusText='';_statusErr=false;if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
+  if(id==='dlgYes'){S={step:0,cust:false,f:{},recId:null,rosterAdded:false};_pendingStudentRef=null;_pendingRecordRef=null;_statusText='';_statusErr=false;if(!g('date'))S.f.date=todayStr();document.getElementById('dlg').classList.remove('open');render();}
   if(id==='openSet')openSetDlg();
   if(id==='setClose'){_setSource=null;document.getElementById('setDlg').classList.remove('open');}
   if(id==='setSave')saveSettings();
@@ -1018,6 +1024,7 @@ document.getElementById('setFile').addEventListener('change', async e => {
     catch(_e){infoEl.innerHTML=`<p class="set-warn">파일을 읽을 수 없어요. JSON 형식이 올바른지 확인해 주세요.</p>`;e.target.value='';return;}
     if(!data||typeof data!=='object'||Array.isArray(data)){infoEl.innerHTML=`<p class="set-warn">도장 설정 파일 형식이 맞지 않아요. FILLYO에서 내보낸 파일만 쓸 수 있어요.</p>`;e.target.value='';return;}
     // 허용된 키 + 타입 검증 — 형식이 맞지 않는 항목은 건너뜀
+    const keyLabels={name:'도장 이름',phone:'도장 연락처',fee:'교육비',sibling:'형제 할인',uniform:'도복 안내',exam:'승급심사비',car:'차량 운행 안내',coaches:'지도진',refund:'환불 규정',introNameStory:'도장 이름의 뜻',nowFeatures:'현재 특징',slogan:'슬로건',sloganSub:'슬로건 부제',motto:'교육 철학 모토',timetable:'시간표',timetableGroups:'시간표 연령 매핑',timetableGroupNames:'시간표 그룹 이름',pickupLocations:'승차 장소',pride:'도장 자랑거리',campActivities:'체험활동',meets:'대회·행사',parentStories:'부모님 이야기',lifeGuide:'생활 안내 항목',uniformTypesList:'도복 종류 목록',phil:'교육 철학 항목',whyFlow:'이유 변화 단계',growthExtra:'성장 확인 추가'};
     const keyTypes={name:'string',phone:'string',fee:'string',sibling:'string',uniform:'string',exam:'string',car:'string',coaches:'string',refund:'string',introNameStory:'string',nowFeatures:'string',slogan:'string',sloganSub:'string',motto:'string',timetable:'array',timetableGroups:'object',timetableGroupNames:'array',pickupLocations:'array',pride:'array',campActivities:'array',meets:'array',parentStories:'array',lifeGuide:'array',uniformTypesList:'array',phil:'array',whyFlow:'array',growthExtra:'array'};
     const preload={};Object.keys(SET).forEach(k=>preload[k]=SET[k]);
     const badKeys=[];
@@ -1030,7 +1037,7 @@ document.getElementById('setFile').addEventListener('change', async e => {
     const dname=esc(preload.name||'(이름 없음)');
     const curName=esc(SET.name||_academyInfo.name||'(이름 없음)');
     const diff=preload.name&&(SET.name||_academyInfo.name)&&preload.name!==(SET.name||_academyInfo.name);
-    const badNote=badKeys.length?`<p style="margin:4px 0 0;font-size:12px;color:#b5475a">형식이 맞지 않아 건너뛴 항목: ${esc(badKeys.join(', '))}</p>`:'';
+    const badNote=badKeys.length?`<p style="margin:4px 0 0;font-size:12px;color:#b5475a">형식이 맞지 않아 건너뛴 항목: ${esc(badKeys.map(k=>keyLabels[k]||k).join(', '))}</p>`:'';
     infoEl.innerHTML=`<div style="padding:10px 12px;border-radius:10px;background:${diff?'#fff1f1':'var(--mint-soft)'}">
       <p style="margin:0 0 2px;font-size:13px;font-weight:700;color:${diff?'#b5475a':'var(--green)'}">${diff?'⚠ 도장 이름이 달라요!':'✓ 파일 불러옴 — 저장 전까지 DB는 바뀌지 않아요'}</p>
       <p style="margin:0;font-size:13px;color:var(--mute)">파일: <b>${dname}</b> / 현재: <b>${curName}</b></p>
@@ -1091,7 +1098,7 @@ onAuthStateChanged(auth, async user => {
 
   // 도장 기본 정보 로드 (fallback용) — 전체 읽기 대신 name·phone만 개별 읽기
   try {
-    const [nameSnap,phoneSnap]=await Promise.all([get(ref(db,`academies/${academyId}/name`)),get(ref(db,`academies/${academyId}/phone`))]);
+    const [nameSnap,phoneSnap]=await Promise.all([get(ref(db,`academies/${academyId}/settings/academyName`)),get(ref(db,`academies/${academyId}/settings/academyPhone`))]);
     _academyInfo.name=nameSnap.val()||''; _academyInfo.phone=phoneSnap.val()||'';
   } catch(_e){}
 
