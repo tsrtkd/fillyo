@@ -561,6 +561,12 @@
           <h3>지원정책</h3>
           <p>소상공인 · 정부지원금</p>
         </div>
+        <div class="card" id="cardConsult" style="display:none;background:linear-gradient(135deg,#e4f4e8,#fff1f1);border:1.5px solid #c5e8cc">
+          <div class="status" style="color:#2f7d55">베타</div>
+          <div class="emoji">📋</div>
+          <h3>신규상담</h3>
+          <p>어린이 상담 14단계</p>
+        </div>
       </div>
       <a href="https://fillyo.kr/#services" target="_blank" style="display:block;margin:16px 0 4px;padding:13px;background:#f0faf8;border-radius:12px;text-align:center;color:#0B7B6B;font-size:13px;font-weight:700;text-decoration:none;">FILLYO 서비스 전체 소개 보기 →</a>
     </section>
@@ -869,6 +875,13 @@ onAuthStateChanged(auth, async (user) => {
     setFreeCardStatus('cardSlowmo');
     setFreeCardStatus('cardPolicy');
 
+    // 신규상담: 허용된 도장에만 표시
+    const CONSULT_ALLOWED = ['ac_mq2avp88kwmd', 'ac_mv65z0ih4o10'];
+    if (CONSULT_ALLOWED.includes(academyId)) {
+      const cardConsult = document.getElementById('cardConsult');
+      if (cardConsult) cardConsult.style.display = '';
+    }
+
   } catch (e) {
     console.error(e);
     document.getElementById('academyName').textContent = '내 학원';
@@ -900,6 +913,10 @@ document.getElementById('cardJumprope').addEventListener('click', () => {
 
 document.getElementById('cardExam').addEventListener('click', () => {
   location.href = '/exam/';
+});
+
+document.getElementById('cardConsult').addEventListener('click', () => {
+  location.href = '/consult/';
 });
 
 document.getElementById('cardReport').addEventListener('click', () => {
