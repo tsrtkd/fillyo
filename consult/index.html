@@ -439,7 +439,7 @@ const sel   = (list,key) => list.filter(x=>arr(key).includes(x[0]));
 const V0 = [
 // 0: 기본 정보
 () => head(0,'편하게 인사하고, 아이 이름을 불러 주며 시작해요.','만나서 반가워요. 아이에 대해 몇 가지만 여쭤볼게요.')+
-coach('첫인상','부모님보다 아이에게 먼저 인사하고 이름을 불러 주세요. 아이 눈높이로 앉아 쉬운 질문으로 시작하면 마음이 열려요.')+
+coach('첫인상','부모님보다 아이에게 먼저 인사하고 이름을 불러 주세요. 아이 눈높이로 앉아 "태권도 해 본 적 있어?"처럼 쉬운 질문으로 시작하면 아이도 부모님도 마음이 열려요. 먼저 아이와 부모님 이야기를 듣고, 도장 소개는 그에 맞춰 5단계에서 해요.')+
 `<div class="grid2 block"><div><label class="f" for="kname">아이 이름</label>${txt('kname','예: 김태랑')}</div><div><label class="f" for="pname">보호자 성함</label>${txt('pname','예: 이엄마')}</div>
 <div><label class="f" for="school">다니는 유치원·학교</label>${txt('school','예: OO초 2학년')}</div><div class="coach plain"><label class="f" for="date">상담일</label>${txt('date','','date')}</div></div>
 <div class="block"><h3>연령대</h3>${chips('group',GROUPS.map(x=>x.k),false)}</div>
@@ -448,9 +448,9 @@ coach('첫인상','부모님보다 아이에게 먼저 인사하고 이름을 �
 <div class="block"><h3>태권도 경험</h3>${chips('exp',['처음이에요','다른 도장에 다녔어요','이 도장에 다녔었어요'],false)}${g('exp')==='다른 도장에 다녔어요'?`<div style="margin-top:10px">${txt('expMemo','띠, 기간, 그만둔 이유')}</div>`:''}</div>`,
 
 // 1: 아이 기질
-() => head(1,'기질을 파악하면 아이 맞춤 성장 계획이 만들어져요.','아이에 대해 편하게 이야기해 주세요.')+
+() => head(1,'부모님이 보는 아이의 모습과, 아이가 직접 좋아하는 것을 함께 들어요.','아이마다 성격이 달라요. 우리 아이에게 맞는 방법으로 가르칠게요.')+
 asks(['부모님께: "아이가 처음 가는 곳에서는 보통 어떤 모습이에요?"','아이에게: "태권도장에서 뭐가 제일 해 보고 싶어?"'])+
-coach('기질 듣기','여러 개를 골라도 돼요. 고른 기질마다 지도 방법이 나오고, 성장 계획에 그대로 들어가요.')+
+coach('기질 듣기','여러 개를 골라도 돼요. 고른 기질마다 지도 방법이 나오고, 성장 계획에 그대로 들어가요. 담당 사범님께 꼭 전달하세요.')+
 `<div class="block"><h3>${M('부모님이 보는 아이 모습','우리 아이는요')}</h3>${chips('temper',TEMPER.map(x=>x[0]))}
 ${arr('temper').length?`<div class="answers">${sel(TEMPER,'temper').map(t=>`<div class="ans"><b>${esc(t[0])}</b>${esc(t[2])}${S.cust?'':`<span class="tip">${esc(t[1])}</span>`}</div>`).join('')}</div>`:`<p class="note">${M('기질을 고르면 지도 방법이 나와요.','해당하는 모습을 눌러 보세요.')}</p>`}</div>
 <div class="block"><h3>${M('아이가 직접 고른 좋아하는 것','태권도장에서 뭐가 제일 하고 싶어?')}</h3>${chips('likes',LIKES,true,'big')}</div>
@@ -458,29 +458,29 @@ ${arr('temper').length?`<div class="answers">${sel(TEMPER,'temper').map(t=>`<div
 <div class="block coach plain"><label class="f" for="kidSay">아이가 한 말</label>${txt('kidSay','예: "형아처럼 발차기 높이 하고 싶어요"')}</div>`,
 
 // 2: 부모님 바람
-() => { const gr=grp(); return head(2,'연령마다 부모님이 바라는 것이 달라요.','태권도를 통해 아이가 어떻게 자라길 바라세요?')+
+() => { const gr=grp(); return head(2,'연령마다 부모님이 바라는 것이 달라요. 가장 바라는 것을 골라 주세요.','태권도를 통해 아이가 어떻게 자라길 바라세요?')+
 asks(['"1년 뒤에 아이가 어떤 모습이면 정말 좋겠다 싶으세요?"'])+
-coach('바람 듣기','부모님이 말한 한 가지를 그대로 적어 두면, 성장 계획의 목표가 돼요.')+
+coach('바람 듣기','연령대에 맞는 바람이 먼저 보여요. 부모님이 말한 한 가지를 그대로 적어 두면, 성장 계획의 목표가 돼요.')+
 (gr?`<div class="block"><h3>${esc(gr.k)} 부모님이 많이 바라는 것</h3>${chips('hopes',gr.hopes)}</div>`:`<p class="warn">1단계에서 연령대를 먼저 골라 주세요.</p>`)+
 `<div class="block"><label class="f" for="hopeOne">${M('부모님이 가장 바라는 한 가지 (들은 그대로)','가장 바라는 한 가지')}</label>${area('hopeOne','예: 친구들 앞에서 자기 생각을 말할 수 있는 아이가 됐으면')}</div>
 <div class="block coach plain"><label class="f" for="hopeWhy">그렇게 생각하신 계기</label>${txt('hopeWhy','예: 유치원 발표회 때 울었어요')}</div>`; },
 
 // 3: 걱정 풀기
-() => head(3,'부모님 걱정은 먼저 꺼내서 풀어 드려요.','처음 보내실 때 많이 궁금해하시는 것들이에요.')+
+() => head(3,'부모님 걱정은 먼저 꺼내서 풀어 드려요.','처음 보내실 때 많이 궁금해하시는 것들이에요. 눌러 보세요.')+
 asks(['"보내시기 전에 걱정되는 거 있으세요? 다들 비슷한 걱정 하세요."'])+
 `<div class="block"><h3>${M('부모님이 말한 걱정','궁금한 점')}</h3>${chips('concern',CONCERN.map(c=>c[0]))}
 ${arr('concern').length?`<div class="answers">${sel(CONCERN,'concern').map(c=>`<div class="ans"><b>${esc(c[0])}</b>${esc(concernBody(c))}${!S.cust&&c[2]?`<span class="tip">${esc(c[2])}</span>`:''}</div>`).join('')}</div>`:`<p class="note">${M('걱정을 고르면 답변이 나와요.','궁금한 것을 누르면 답이 나와요.')}</p>`}</div>
 <div class="block coach plain"><label class="f" for="concernMemo">그 밖의 걱정</label>${area('concernMemo')}</div>`,
 
 // 4: 건강과 안전
-() => head(4,'아이 안전을 위해 꼭 확인해요.','아이가 안전하게 운동할 수 있도록 알려 주세요.')+
-coach('안전','알레르기는 간식·행사 때, 천식은 고강도 운동 때 중요해요.')+
+() => head(4,'아이 안전을 위해 꼭 확인해요. 담당 사범님과 차량 선생님께도 전달해요.','아이가 안전하게 운동할 수 있도록 알려 주세요.')+
+coach('안전','알레르기는 간식·행사 때, 천식은 고강도 운동 때 중요해요. "발달 관련 도움 필요"를 고르셨다면 아이에게 맞는 지도 방법을 부모님께 여쭤보고 적어 두세요.')+
 `<div class="block"><h3>해당하는 것</h3>${chips('health',HEALTH)}${arr('health').length?`<div style="margin-top:12px">${area('healthMemo','자세히 알려 주세요. 예: 땅콩 알레르기, 운동 후 기침')}</div>`:''}</div>
-<div class="block"><h3>지도자가 알면 좋은 것</h3>${area('careMemo','예: 큰 소리에 놀라요, 왼손잡이예요')}</div>`,
+<div class="block"><h3>지도자가 알면 좋은 것</h3>${area('careMemo','예: 큰 소리에 놀라요, 왼손잡이예요, 화장실을 자주 가요')}</div>`,
 
 // 5: 시간과 차량
 () => { const gr=grp(); const TT=getTT(); const ttGroups=SET.timetableGroups||{}; const rows=gr?ttGroups[gr.k]||[]:[];
-return head(5,'아이 연령에 맞는 수업이 표에 표시돼요.','아이 나이에 맞는 수업 시간이 표시돼 있어요.')+
+return head(5,'아이 연령에 맞는 수업이 표에 표시돼요. 차량 이용도 함께 정해요.','아이 나이에 맞는 수업 시간이 표시돼 있어요.')+
 asks(['"다른 학원 끝나는 시간이 어떻게 되세요?"'])+
 (TT.length?`<div class="block"><h3>수련 시간표</h3><div class="scroll"><table class="tt"><thead><tr><th>부</th><th>시간</th><th>${esc((SET.timetableGroupNames&&SET.timetableGroupNames[0])||'수업 1')}</th><th>${esc((SET.timetableGroupNames&&SET.timetableGroupNames[1])||'수업 2')}</th></tr></thead><tbody>${TT.map((r,i)=>`<tr class="${rows.includes(i)?'fit':''}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2]||'')}</td><td>${esc(r[3]||'')}</td></tr>`).join('')}</tbody></table></div>${gr?`<p class="note">${esc(gr.k)}에 맞는 수업을 표시했어요.</p>`:''}</div>`:
 `<div class="block"><p class="note">도장 설정에서 시간표를 추가해 주세요.</p></div>`)+
@@ -489,7 +489,7 @@ asks(['"다른 학원 끝나는 시간이 어떻게 되세요?"'])+
 ${g('ride')==='차량 이용'?`<div class="block"><h3>승차 장소</h3>${(SET.pickupLocations||[]).length?chips('pick',getPick(),false):`${txt('pickMemo','승차 장소를 입력하세요')}`}${g('pick')==='기타 장소'?`<div style="margin-top:10px">${txt('pickMemo','장소를 적어 주세요')}</div>`:''}<p class="note" style="white-space:pre-line">${esc(SET.car||'')}</p></div>`:''}`; },
 
 // 6: 성장 계획
-() => { const gr=grp(),t=sel(TEMPER,'temper'); return head(6,'지금까지 들은 내용으로 아이 맞춤 성장 계획이 만들어졌어요.','우리 아이를 위한 계획이에요.')+
+() => { const gr=grp(),t=sel(TEMPER,'temper'); return head(6,'지금까지 들은 내용으로 아이 맞춤 성장 계획이 만들어졌어요. 부모님께 보여 드리며 설명하세요.','우리 아이를 위한 계획이에요.')+
 coach('성장 계획','도장 자랑보다 "이 아이를 어떻게 키울지"를 말하는 단계예요. 부모님 바람과 아이 기질을 그대로 읽어 주며 설명하면 신뢰가 생겨요.')+
 `<article class="plan"><h3>${kidJ('을','를')} 위한 ${dn()} 성장 계획</h3>
 ${arr('why').length||g('whyOne')||arr('kidWhy').length?`<section><b>태권도를 시작하는 이유</b><ul>${arr('why').length||g('whyOne')?`<li>부모님: ${esc([...arr('why'),g('whyOne')].filter(Boolean).join(', '))}</li>`:''}${arr('kidWhy').length?`<li>${kid()}: ${esc(arr('kidWhy').join(', '))}</li>`:''}</ul></section>`:''}
@@ -503,23 +503,23 @@ ${arr('likes').length?`<section><b>${kidJ('이','가')} 좋아하는 것으로 �
 
 // 7: 비용 안내
 () => head(7,'모든 비용을 한 번에 투명하게 안내해요.','추가로 드는 비용까지 미리 모두 안내해 드려요.')+
-coach('비용','형제가 이미 다니면 형제 할인을 꼭 안내하세요.')+
+coach('비용','형제가 이미 다니면 형제 할인을 꼭 안내하세요. 금액은 도장 설정에서 바꿀 수 있어요.')+
 `<div class="block">${[['교육비',SET.fee],['형제 할인',SET.sibling],['도복',SET.uniform],['승급심사비',SET.exam]].map(c=>`<div class="cost"><span>${c[0]}</span><b>${esc(c[1]||'상담 시 안내')}</b></div>`).join('')}</div>
 <div class="block coach plain"><label class="f" for="costMemo">비용 메모</label>${txt('costMemo','예: 형제 할인 적용')}</div>`,
 
 // 8: 마무리
 () => head(8,'결정을 서두르지 말고, 아이가 직접 해 볼 수 있게 체험을 권해요.','아이가 직접 해 보고 결정해도 괜찮아요.')+
 asks(['아이에게: "다음에 와서 친구들이랑 같이 해 볼래?"'])+
-coach('마무리','부모님보다 아이가 "또 오고 싶다"고 말하는 게 가장 큰 결정 이유가 돼요.')+
+coach('마무리','부모님보다 아이가 "또 오고 싶다"고 말하는 게 가장 큰 결정 이유가 돼요. 체험 날짜를 그 자리에서 정하고, 상의가 필요하면 다시 연락할 날을 정하세요.')+
 `<div class="block coach plain"><h3>상담 결과</h3>${chips('result',RESULT,false)}</div>
 <div class="grid2 block"><div><label class="f" for="trial">체험 수업 날짜</label>${txt('trial','','date')}</div><div class="coach plain"><label class="f" for="follow">다시 연락할 날짜</label>${txt('follow','','date')}</div></div>
 <div class="block"><h3>체험 날 준비물</h3><ul class="bring">${BRING.map(b=>`<li>${b}</li>`).join('')}</ul></div>
 <div class="block coach plain"><h3>결정은 누구와 하시나요?</h3>${chips('decide',DECIDE,false)}</div>
-<div class="block coach plain"><label class="f" for="memo">지도자 메모</label>${area('memo','분위기, 결정에 영향을 준 점')}</div>`,
+<div class="block coach plain"><label class="f" for="memo">지도자 메모</label>${area('memo','분위기, 결정에 영향을 준 점, 담당 사범님께 전달할 점')}</div>`,
 
 // 9: 등록 카드
-() => head(9,'등록을 결정했다면 등록 카드를 함께 채워요.','함께하기 전에 꼭 필요한 내용이에요.')+
-coach('등록 카드','원생 → 보호자 → 수업·차량 → 결제 → 동의 순서로 진행하세요.')+
+() => head(9,'등록을 결정했다면 등록 카드를 함께 채워요. 체험만 예약했다면 보호자 연락처와 개인정보 동의까지만 받아요.','함께하기 전에 꼭 필요한 내용이에요. 적어 주시고, 읽어 보신 뒤 체크해 주세요.')+
+coach('등록 카드','원생 정보 → 보호자 → 수업과 차량 → 결제 → 동의 순서로 진행하세요. 아이 정보는 만 14세 미만이라 보호자 동의가 꼭 필요해요. 사진·영상 동의를 받아 두면 홍보 사진으로 쓸 수 있어요.')+
 `<section class="reg"><h3>원생 정보</h3><div class="grid2">
 <div><label class="f" for="kname2">아이 이름</label><input type="text" id="kname2" data-k="kname" value="${esc(g('kname'))}"></div><div><label class="f" for="birth">생년월일</label>${txt('birth','','date')}</div>
 <div><label class="f" for="school2">유치원·학교, 학년</label><input type="text" id="school2" data-k="school" value="${esc(g('school'))}"></div><div><span class="f">성별</span>${chips('gender',GENDER,false)}</div></div></section>
@@ -554,7 +554,7 @@ ${S.cust?'':((()=>{const notSaved=[];if(arr('health').length&&!g('healthAgree'))
 
 // 10: 원생 카드
 () => S.cust ? head(10,'','오늘 나눈 이야기를 정리했어요.')+custSummary() :
-head(10,'지도진이 한눈에 보는 원생 카드예요.','')+card()+
+head(10,'지도진이 한눈에 보는 원생 카드예요. 저장하면 아래 상담 기록에 쌓여요.','')+card()+
 `<div class="row" style="margin-top:18px">
 <button class="btn pri" id="saveRec">${S.recId?'상담 기록 업데이트':'상담 기록에 저장'}</button>
 <button class="btn" id="copy">요약 복사</button>
@@ -577,7 +577,7 @@ ${records()}`
 // ── 왜 태권도 (step 1) ────────────────────────────────────────────
 const vWhy = () => head(0,'상담의 출발점이에요. 부모님이 보내려는 이유와 아이가 하고 싶은 이유를 따로 들어요.','태권도를 생각하신 이유가 궁금해요.')+
 asks(['부모님께: "태권도를 보내야겠다고 생각하신 계기가 있으세요?"','아이에게: "태권도 왜 배우고 싶어?"'])+
-coach('이유 듣기','여기서 고른 이유에 맞춰 다음 단계의 도장 소개 내용이 골라져요.')+
+coach('이유 듣기','여기서 고른 이유에 맞춰 도장 소개 내용이 골라져요. 부모님 이유와 아이 이유가 다르면, 둘 다 채워 줄 수 있다는 걸 보여 주는 게 상담의 핵심이에요.')+
 `<div class="block"><h3>${M('부모님이 보내려는 이유','태권도를 생각하신 이유')}</h3>${chips('why',REASONS)}</div>
 <div class="block"><label class="f" for="whyOne">${M('가장 큰 이유 (들은 그대로)','가장 큰 이유 한 가지')}</label>${txt('whyOne','예: 동생이 태어나고 자신감이 많이 줄었어요')}</div>
 <div class="block"><h3>${M('아이가 말한 이유','태권도 왜 배우고 싶어?')}</h3>${chips('kidWhy',KIDWHY,true,'big')}</div>`;
@@ -604,14 +604,14 @@ const getINTRO = () => {
   (SET.extraIntroSections||[]).filter(s=>s.title&&s.body).forEach(s=>sections.push([`extra_${s.title}`,s.title,s.tags||[],()=>`<p>${esc(s.body)}</p>`]));
   return sections;
 };
-const vIntro = () => { const rec=recIntro(); return head(0,'부모님이 고른 이유와 바람에 맞는 내용이 먼저 펼쳐져 있어요.','궁금한 것을 눌러서 보세요.')+
-coach('도장 소개','모든 내용을 다 설명하지 마세요. 추천 내용 두세 개만 아이 이야기와 이어서 설명하세요.')+
+const vIntro = () => { const rec=recIntro(); return head(0,'부모님이 고른 이유와 바람에 맞는 내용이 먼저 펼쳐져 있어요. 부모님이 궁금해하는 것을 함께 열어 보세요.','궁금한 것을 눌러서 보세요. 우리 아이에게 맞는 내용을 먼저 펼쳐 두었어요.')+
+coach('도장 소개','모든 내용을 다 설명하지 마세요. 펼쳐진 "우리 아이에게 추천" 내용 두세 개만 아이 이야기와 이어서 설명하고, 나머지는 부모님이 궁금해할 때 열어 보여 주세요.')+
 `<div class="intros">${getINTRO().map(x=>`<details class="isec" ${rec.includes(x[0])?'open':''}><summary><span>${esc(x[1])}</span>${rec.includes(x[0])?'<em>우리 아이에게 추천</em>':''}</summary><div class="ibody">${x[3]()}</div></details>`).join('')}</div>`+
 (S.cust?'':`<div class="block coach" style="margin-top:24px"><b>소개한 것 체크</b>${chips('introDone',getINTRO().map(x=>x[1]))}</div>`); };
 
 // ── 도장 생활 안내 (step 12) ──────────────────────────────────────
-const vLife = () => head(0,'등록을 마쳤다면 도장 생활을 안내해요.','함께하게 되어 반가워요. 도장 생활을 미리 알려 드릴게요.')+
-coach('도장 생활 안내','특히 "결석과 연락", "아이가 힘들다고 할 때"는 꼭 말씀드리세요.')+
+const vLife = () => head(0,'등록을 마쳤다면 도장 생활을 안내해요. 화면을 부모님께 보여 드리며 함께 읽어도 좋아요.','함께하게 되어 반가워요. 도장 생활을 미리 알려 드릴게요.')+
+coach('도장 생활 안내','특히 "결석과 연락", "아이가 힘들다고 할 때"는 꼭 말씀드리세요. 첫 달에 그만두는 경우를 많이 막을 수 있어요. 안내한 항목은 아래에 체크하세요.')+
 `<div class="life">${getLife().map(l=>{
   const title=esc(l.title);
   let body='';
@@ -695,7 +695,7 @@ function renderNav() {
   stepsEl.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('done',!!isDone(i)));
   const N=STEPS.length-1,last=S.step>=N,n=last?8:Math.round(S.step/N*8);
   document.getElementById('belt').innerHTML=BELT.map((c,i)=>`<i style="${i<n?`background:${c}`:''}"></i>`).join('');
-  document.getElementById('beltTxt').textContent=last?M('상담을 모두 마쳤어요','첫 상담을 마쳤어요'):n?`${BELTNAME[n-1]}까지 왔어요`:`${S.step+1}단계 / ${N+1}단계`;
+  document.getElementById('beltTxt').textContent=last?M('상담을 모두 마쳤어요','첫 상담을 마쳤어요'):n?`${S.step+1}단계 / ${N+1}단계, ${BELTNAME[n-1]}까지 왔어요`:`${S.step+1}단계 / ${N+1}단계, 흰띠에서 시작`;
 }
 function render() {
   document.body.classList.toggle('cust',S.cust);
