@@ -333,7 +333,8 @@ let SET = { name:'', phone:'', fee:'', sibling:'', uniform:'', exam:'', car:'', 
   timetable:[], timetableGroups:{}, pickupLocations:[], introNameStory:'',
   pride:[], nowFeatures:'', campActivities:[], meets:[], parentStories:[], lifeGuide:[],
   uniformTypesList:[],
-  timetableGroupNames:[], slogan:'', sloganSub:'', motto:'', phil:[], whyFlow:[], growthExtra:[] };
+  timetableGroupNames:[], slogan:'', sloganSub:'', motto:'', phil:[], whyFlow:[], growthExtra:[],
+  extraIntroSections:[] };
 // FILLYO 도장 등록 정보 (SET에 값 없을 때 fallback용)
 let _academyInfo = { name:'', phone:'' };
 
@@ -379,11 +380,11 @@ const HEALTH=['음식 알레르기','천식','아토피','최근 다친 곳','�
 const RIDE=['차량 이용','부모님 픽업','혼자 걸어서'];
 const PHIL_DEFAULT=[['좋은 몸','기초 체력과 태권도의 몸쓰임, 체형 교정'],['좋은 마음','사회성, 단체생활, 상호존중, 도전, 과정의 소중함'],['좋은 습관','인성교육과 좋은 습관 만들기'],['좋은 경험','각종 대회, 체험학습, 도장 교육행사']];
 const WHY_FLOW_DEFAULT=['부모님이 보내서','친구들이 있어서','사범님이 좋아서','태권도가 좋아서'];
-const GROWTH_EXTRA_DEFAULT=['대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.','매주 인성교육 프로젝트를 해요.'];
+const GROWTH_EXTRA_DEFAULT=['대한태권도협회 표준교육과정에 따라 배우고, 정기 승급심사로 성장을 확인해요.'];
 const getPhil=()=>(SET.phil&&SET.phil.length)?SET.phil:PHIL_DEFAULT;
 const getWhyFlow=()=>(SET.whyFlow&&SET.whyFlow.length)?SET.whyFlow:WHY_FLOW_DEFAULT;
 const getGrowthExtra=()=>(SET.growthExtra&&SET.growthExtra.length)?SET.growthExtra:GROWTH_EXTRA_DEFAULT;
-const getMotto=()=>SET.motto||'교육의 질은 교육자의 질을 절대 넘지 못한다';
+const getMotto=()=>SET.motto||'';
 const REASONS=['체력·건강','키 성장·체형','자신감','인성·예의','친구·사회성','집중력','방과후 돌봄','품띠·단증','아이가 하고 싶어 해서','형제·친구가 다녀서','대회·시범 도전'];
 const KIDWHY=['멋있어서','친구가 다녀서','형·누나·언니·오빠처럼','강해지고 싶어서','발차기 하고 싶어서','엄마 아빠가 가자고 해서','아직 잘 몰라요'];
 const RESULT=['바로 등록','체험 수업 예약','보류(고민 중)'];
@@ -600,6 +601,7 @@ const getINTRO = () => {
   if(coachRows().length) sections.push(['coach','지도진',['아이가 하고 싶어 해서','자신감'],()=>`<div class="coachlist">${coachRows().map(r=>`<div><b>${esc(r[0])}</b>${esc(r[1]||'')}</div>`).join('')}</div>`]);
   if(SET.pride&&SET.pride.length) sections.push(['pride',(SET.name||'도장')+'은 달라요',['대회·시범 도전','아이가 하고 싶어 해서'],()=>`<ul class="pride">${SET.pride.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${SET.nowFeatures?`<p style="margin:14px 0 0">${esc(SET.nowFeatures)}</p>`:''}`]);
   if(SET.parentStories&&SET.parentStories.length) sections.push(['story','부모님들이 말하는 행복한 변화',['자신감','인성·예의','체력·건강'],()=>`<div class="answers" style="margin-top:0">${SET.parentStories.map(s=>`<div class="ans"><b>"${esc(s.title)}"</b>${esc(s.body)}</div>`).join('')}</div>`]);
+  (SET.extraIntroSections||[]).filter(s=>s.title&&s.body).forEach(s=>sections.push([`extra_${s.title}`,s.title,s.tags||[],()=>`<p>${esc(s.body)}</p>`]));
   return sections;
 };
 const vIntro = () => { const rec=recIntro(); return head(0,'부모님이 고른 이유와 바람에 맞는 내용이 먼저 펼쳐져 있어요.','궁금한 것을 눌러서 보세요.')+
@@ -663,7 +665,8 @@ function custSummary() {
   return `<div class="csum">${row('아이',[g('kname'),g('group')].filter(Boolean).join(', '))}${row('시작 이유',[...arr('why'),...arr('kidWhy')].filter(Boolean).join(', '))}${row('바라는 모습',[...arr('hopes'),g('hopeOne')].filter(Boolean).join(', '))}${row('좋아하는 것',arr('likes').join(', '))}${row('수업',g('cls')||g('clsTxt'))}${row('체험 수업',g('trial'))}${row('첫 수업',g('firstDay'))}</div>
 <div class="block"><h3>체험 날 준비물</h3><ul class="bring">${BRING.map(b=>`<li>${b}</li>`).join('')}</ul></div>
 ${SET.phone?`<p>궁금한 점은 언제든 연락 주세요. <b>${dn()} ${esc(SET.phone)}</b></p>`:''}
-<p class="disp" style="font-size:23px;color:var(--green);margin-top:24px">행복한 변화의 시작, ${kidJ('과','와')} 함께할게요.</p>`;
+${SET.slogan?`<p class="disp" style="font-size:23px;color:var(--green);margin-top:24px">${esc(SET.slogan)}, ${kidJ('과','와')} 함께할게요.</p>`:''}`;
+
 }
 
 // ── 상담 기록 목록 ────────────────────────────────────────────────
@@ -864,6 +867,12 @@ function _sTT(){
 }
 function _fld(k,label,type='text',note=''){const val=esc(gset(k)||'');const inp=type==='area'?`<textarea id="set_${k}" style="min-height:70px">${val}</textarea>`:`<input type="text" id="set_${k}" value="${val}">`;return`<div><label class="f" for="set_${k}">${label}</label>${inp}${note?`<p class="set-note">${note}</p>`:''}</div>`;}
 
+const EI_TAGS=['체력·건강','키 성장·체형','자신감','인성·예의','친구·사회성','집중력','방과후 돌봄','품띠·단증','아이가 하고 싶어 해서','형제·친구가 다녀서','대회·시범 도전'];
+function _sExtraIntro(){
+  const a=Array.isArray(gset('extraIntroSections'))?gset('extraIntroSections'):[];
+  const mkTags=(sel=[])=>EI_TAGS.map(t=>`<label style="display:flex;align-items:center;gap:3px;font-size:12px;cursor:pointer"><input type="checkbox" data-eitag="1" ${sel.includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('');
+  return`<div class="arr-list" data-arr="extraIntroSections">${a.map(r=>`<div class="arr-row" style="align-items:flex-start"><div style="flex:1;display:grid;gap:6px"><input type="text" value="${esc(r.title||'')}" placeholder="구역 이름 (예: 중고등부 안내)"><textarea placeholder="내용">${esc(r.body||'')}</textarea><p style="font-size:12px;color:var(--mute);margin:0">추천 연결 태그 (부모님 이유·바람에 해당할 때 먼저 펼쳐져요)</p><div style="display:flex;flex-wrap:wrap;gap:4px">${mkTags(r.tags||[])}</div></div><button class="arr-del" data-arr="extraIntroSections">삭제</button></div>`).join('')}<button class="arr-add" data-arr="extraIntroSections">+ 추가</button></div>`;
+}
 function _sLifeGuide(){
   const a=Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[];
   return`<div class="arr-list" data-arr="lifeGuide">${a.map(r=>{const isCar=r.body==='_carInfo';return`<div class="arr-row" style="align-items:flex-start"><div style="flex:1;display:grid;gap:6px"><input type="text" value="${esc(r.title||'')}" placeholder="항목 이름"><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" data-car-info="1" ${isCar?'checked':''}><span>차량 운행 안내 사용</span></label><textarea placeholder="설명 (비우면 항목 숨김)" ${isCar?'style="display:none" disabled':''}>${esc(isCar?'':r.body||'')}</textarea></div><button class="arr-del" data-arr="lifeGuide">삭제</button></div>`;}).join('')}<button class="arr-add" data-arr="lifeGuide">+ 추가</button></div>`;
@@ -876,14 +885,14 @@ function buildSetBody() {
 <details class="sset" open><summary>기본 정보</summary><div class="sset-body">
   ${_fld('name','도장 이름','text',fN)}
   ${_fld('phone','도장 연락처','text',fP)}
-  ${_fld('slogan','슬로건','text','예: 행복한 변화의 시작')}
-  ${_fld('sloganSub','슬로건 부제','text','예: 아이도, 엄마도 행복해지는')}
+  ${_fld('slogan','슬로건','text','예: 행복한 아이가 자라는 곳')}
+  ${_fld('sloganSub','슬로건 부제','text','예: 아이도, 부모님도 행복해지는')}
 </div></details>
 <details class="sset"><summary>비용</summary><div class="sset-body">
   ${_fld('fee','교육비')}
   ${_fld('sibling','형제 할인')}
   ${_fld('uniform','도복 안내 문구')}
-  <div><label class="f">도복 종류 목록</label>${_sArr('uniformTypesList','도복 종류 (예: 참도복 35,000원)')}</div>
+  <div><label class="f">도복 종류 목록</label>${_sArr('uniformTypesList','도복 종류 이름 및 가격')}</div>
   ${_fld('exam','승급심사비')}
   ${_fld('refund','환불 규정','area')}
 </div></details>
@@ -904,6 +913,7 @@ function buildSetBody() {
   <div><label class="f">대회·행사</label>${_sArr('meets','대회·행사명')}</div>
   <div><label class="f">체험활동</label>${_sArr('campActivities','체험활동')}</div>
   <div><label class="f">부모님 이야기</label>${_sObj('parentStories','제목 (따옴표 없이)','내용')}</div>
+  <div><label class="f">추가 소개 구역</label><p class="set-note">도장 소개 단계에 추가할 구역이에요. 태그를 선택하면 부모님 이유·바람과 맞을 때 먼저 펼쳐져요.</p>${_sExtraIntro()}</div>
 </div></details>
 <details class="sset"><summary>생활 안내</summary><div class="sset-body">
   <div><label class="f">성장 확인 추가 내용</label>${_sArr('growthExtra','한 줄 내용')}</div>
@@ -922,6 +932,7 @@ function _readSetDom() {
   const phL=document.querySelector('.arr-list[data-arr="phil"]');s.phil=phL?[...phL.querySelectorAll('.arr-row')].map(row=>{const ins=row.querySelectorAll('input');return[ins[0]?.value.trim()||'',ins[1]?.value.trim()||''];}).filter(r=>r[0]):(Array.isArray(gset('phil'))?gset('phil'):[]);
   const psL=document.querySelector('.arr-list[data-arr="parentStories"]');s.parentStories=psL?[...psL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||null})).filter(r=>r.title):(Array.isArray(gset('parentStories'))?gset('parentStories'):[]);
   const lgL=document.querySelector('.arr-list[data-arr="lifeGuide"]');s.lifeGuide=lgL?[...lgL.querySelectorAll('.arr-row')].map(row=>{const cb=row.querySelector('[data-car-info]');const isCar=cb?.checked;return{title:row.querySelector('input[type=text]')?.value.trim()||'',body:isCar?'_carInfo':(row.querySelector('textarea')?.value.trim()||null)};}).filter(r=>r.title):(Array.isArray(gset('lifeGuide'))?gset('lifeGuide'):[]);
+  const eiL=document.querySelector('.arr-list[data-arr="extraIntroSections"]');s.extraIntroSections=eiL?[...eiL.querySelectorAll('.arr-row')].map(row=>({title:row.querySelector('input[type=text]')?.value.trim()||'',body:row.querySelector('textarea')?.value.trim()||'',tags:[...row.querySelectorAll('[data-eitag]:checked')].map(cb=>cb.parentElement.querySelector('span').textContent)})).filter(r=>r.title&&r.body):(Array.isArray(gset('extraIntroSections'))?gset('extraIntroSections'):[]);
   return s;
 }
 function arrNewRowHTML(arrKey) {
@@ -931,6 +942,7 @@ function arrNewRowHTML(arrKey) {
   if(arrKey==='phil')return`<input type="text" placeholder="제목"><input type="text" placeholder="설명">${del}`;
   if(arrKey==='parentStories')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="제목"><textarea placeholder="내용 (없으면 비워두세요)"></textarea></div>${del}`;
   if(arrKey==='lifeGuide')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="항목 이름"><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" data-car-info="1"><span>차량 운행 안내 사용</span></label><textarea placeholder="설명 (비우면 항목 숨김)"></textarea></div>${del}`;
+  if(arrKey==='extraIntroSections')return`<div style="flex:1;display:grid;gap:6px"><input type="text" placeholder="구역 이름 (예: 중고등부 안내)"><textarea placeholder="내용"></textarea><p style="font-size:12px;color:var(--mute);margin:0">추천 연결 태그</p><div style="display:flex;flex-wrap:wrap;gap:4px">${EI_TAGS.map(t=>`<label style="display:flex;align-items:center;gap:3px;font-size:12px;cursor:pointer"><input type="checkbox" data-eitag="1"><span>${esc(t)}</span></label>`).join('')}</div></div>${del}`;
   return`<input type="text" placeholder="${ph}">${del}`;
 }
 
@@ -1024,8 +1036,8 @@ document.getElementById('setFile').addEventListener('change', async e => {
     catch(_e){infoEl.innerHTML=`<p class="set-warn">파일을 읽을 수 없어요. JSON 형식이 올바른지 확인해 주세요.</p>`;e.target.value='';return;}
     if(!data||typeof data!=='object'||Array.isArray(data)){infoEl.innerHTML=`<p class="set-warn">도장 설정 파일 형식이 맞지 않아요. FILLYO에서 내보낸 파일만 쓸 수 있어요.</p>`;e.target.value='';return;}
     // 허용된 키 + 타입 검증 — 형식이 맞지 않는 항목은 건너뜀
-    const keyLabels={name:'도장 이름',phone:'도장 연락처',fee:'교육비',sibling:'형제 할인',uniform:'도복 안내',exam:'승급심사비',car:'차량 운행 안내',coaches:'지도진',refund:'환불 규정',introNameStory:'도장 이름의 뜻',nowFeatures:'현재 특징',slogan:'슬로건',sloganSub:'슬로건 부제',motto:'교육 철학 모토',timetable:'시간표',timetableGroups:'시간표 연령 매핑',timetableGroupNames:'시간표 그룹 이름',pickupLocations:'승차 장소',pride:'도장 자랑거리',campActivities:'체험활동',meets:'대회·행사',parentStories:'부모님 이야기',lifeGuide:'생활 안내 항목',uniformTypesList:'도복 종류 목록',phil:'교육 철학 항목',whyFlow:'이유 변화 단계',growthExtra:'성장 확인 추가'};
-    const keyTypes={name:'string',phone:'string',fee:'string',sibling:'string',uniform:'string',exam:'string',car:'string',coaches:'string',refund:'string',introNameStory:'string',nowFeatures:'string',slogan:'string',sloganSub:'string',motto:'string',timetable:'array',timetableGroups:'object',timetableGroupNames:'array',pickupLocations:'array',pride:'array',campActivities:'array',meets:'array',parentStories:'array',lifeGuide:'array',uniformTypesList:'array',phil:'array',whyFlow:'array',growthExtra:'array'};
+    const keyLabels={name:'도장 이름',phone:'도장 연락처',fee:'교육비',sibling:'형제 할인',uniform:'도복 안내',exam:'승급심사비',car:'차량 운행 안내',coaches:'지도진',refund:'환불 규정',introNameStory:'도장 이름의 뜻',nowFeatures:'현재 특징',slogan:'슬로건',sloganSub:'슬로건 부제',motto:'교육 철학 모토',timetable:'시간표',timetableGroups:'시간표 연령 매핑',timetableGroupNames:'시간표 그룹 이름',pickupLocations:'승차 장소',pride:'도장 자랑거리',campActivities:'체험활동',meets:'대회·행사',parentStories:'부모님 이야기',lifeGuide:'생활 안내 항목',uniformTypesList:'도복 종류 목록',phil:'교육 철학 항목',whyFlow:'이유 변화 단계',growthExtra:'성장 확인 추가',extraIntroSections:'추가 소개 구역'};
+    const keyTypes={name:'string',phone:'string',fee:'string',sibling:'string',uniform:'string',exam:'string',car:'string',coaches:'string',refund:'string',introNameStory:'string',nowFeatures:'string',slogan:'string',sloganSub:'string',motto:'string',timetable:'array',timetableGroups:'object',timetableGroupNames:'array',pickupLocations:'array',pride:'array',campActivities:'array',meets:'array',parentStories:'array',lifeGuide:'array',uniformTypesList:'array',phil:'array',whyFlow:'array',growthExtra:'array',extraIntroSections:'array'};
     const preload={};Object.keys(SET).forEach(k=>preload[k]=SET[k]);
     const badKeys=[];
     Object.entries(keyTypes).forEach(([k,t])=>{
