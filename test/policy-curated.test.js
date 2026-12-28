@@ -105,6 +105,98 @@ assert('날짜 없음 → null (상시)',            calcDday(getEndDate({})), n
 const dReqst  = calcDday(getEndDate({reqstEndDt:'2020-06-15'}));
 assert('reqstEndDt 과거 → 음수 D-day',      dReqst !== null && dReqst < 0, true);
 
+// ── 기간 표시 로직 (cardHTML의 period 계산과 동일) ─────────────────
+function getPeriod(item) {
+  if (item.reqstBeginEndDe) return item.reqstBeginEndDe;
+  if (item.startDate && item.endDate) return item.startDate + ' ~ ' + item.endDate;
+  if (item.endDate) return '~ ' + item.endDate;
+  return '상시';
+}
+
+// ── isExpiredItem: closed 또는 D-day 음수 ─────────────────────────
+function isExpiredItem(item) {
+  if (item.closed) return true;
+  const d = calcDday(getEndDate(item));
+  return d !== null && d < 0;
+}
+
+// ── 배너 마감 판정 (dashboard/index.html의 isBannerExpired와 동일) ─
+function bannerEndDate(v) {
+  if (v.endDate)    return v.endDate;
+  if (v.reqstEndDt) return v.reqstEndDt;
+  const s = v.reqstBeginEndDe || '';
+  const p = s.split(' ~ ');
+  return p.length === 2 ? p[1].trim() : null;
+}
+function isBannerExpired(v) {
+  const ds = bannerEndDate(v);
+  if (!ds) return false;
+  const norm = ds.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  const end = new Date(norm);
+  if (isNaN(end.getTime())) return false;
+  const today = new Date(); today.setHours(0,0,0,0); end.setHours(0,0,0,0);
+  return end < today;
+}
+function isBannerVisible(v) {
+  if (!v || !v.pinned || !v.pblancNm) return false;
+  if (v.closed) return false;
+  if (isBannerExpired(v)) return false;
+  const reg = (v.region || '').trim();
+  return !reg || reg === '전국';
+}
+
+// ── 날짜 헬퍼 ─────────────────────────────────────────────────────
+function todayStr()     { return new Date().toISOString().slice(0,10); }
+function yesterdayStr() { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); }
+function tomorrowStr()  { const d=new Date(); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10); }
+
+// ── closed 항목 처리 ───────────────────────────────────────────────
+console.log('\n=== closed 항목 처리 ===');
+assert('closed:true + 미래 날짜 → expired',
+  isExpiredItem({closed:true, endDate:tomorrowStr()}), true);
+assert('closed:true + 날짜 없음 → expired',
+  isExpiredItem({closed:true}), true);
+assert('closed:false + 과거 날짜 → expired',
+  isExpiredItem({closed:false, reqstEndDt:'2020-01-01'}), true);
+assert('closed:false + 미래 날짜 → 활성',
+  isExpiredItem({closed:false, endDate:tomorrowStr()}), false);
+assert('날짜 없음(closed 없음) → 활성(상시)',
+  isExpiredItem({}), false);
+
+// ── 오늘·어제 마감 ────────────────────────────────────────────────
+console.log('\n=== 오늘·어제 마감 판정 ===');
+const dToday = calcDday(todayStr());
+assert('오늘 마감 → D-day=0 (활성)',   dToday === 0, true);
+assert('오늘 마감 → isExpired=false',  isExpiredItem({reqstEndDt:todayStr()}),     false);
+assert('어제 마감 → isExpired=true',   isExpiredItem({reqstEndDt:yesterdayStr()}), true);
+
+// ── 기간 표시: 마감일만 있는 항목 ────────────────────────────────
+console.log('\n=== 기간 표시: 마감일만 있는 항목 ===');
+assert('reqstBeginEndDe 있음 → 그대로',
+  getPeriod({reqstBeginEndDe:'2026.01.01 ~ 2026.12.31'}), '2026.01.01 ~ 2026.12.31');
+assert('startDate+endDate 둘 다 → "s ~ e"',
+  getPeriod({startDate:'2026-01-01', endDate:'2026-12-31'}), '2026-01-01 ~ 2026-12-31');
+assert('endDate만(시작일 없음) → "~ endDate"',
+  getPeriod({endDate:'2026-12-31'}), '~ 2026-12-31');
+assert('아무것도 없음 → "상시"',
+  getPeriod({}), '상시');
+
+// ── 배너 지역 거르기 ──────────────────────────────────────────────
+console.log('\n=== 배너 지역 거르기 ===');
+const baseItem = {pinned:true, pblancNm:'테스트', reqstEndDt:tomorrowStr()};
+assert('전국 + 미마감 + !closed → 보임',
+  isBannerVisible({...baseItem, region:'전국'}), true);
+assert('region 비어있음 + 미마감 + !closed → 보임',
+  isBannerVisible({...baseItem, region:''}), true);
+assert('대전 → 숨김(전국/빈칸이 아님)',
+  isBannerVisible({...baseItem, region:'대전'}), false);
+assert('closed:true + 전국 → 숨김',
+  isBannerVisible({...baseItem, region:'전국', closed:true}), false);
+assert('어제 마감 + 전국 → 숨김',
+  isBannerVisible({...baseItem, region:'전국', reqstEndDt:yesterdayStr()}), false);
+assert('오늘 마감 + 전국 → 보임',
+  isBannerVisible({...baseItem, region:'전국', reqstEndDt:todayStr()}), true);
+
 // ── 결과 출력 ─────────────────────────────────────────────────────
 console.log(`\n결과: ${pass}개 통과, ${fail}개 실패\n`);
 if (fail > 0) process.exit(1);

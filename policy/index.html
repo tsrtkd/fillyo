@@ -280,9 +280,10 @@ function ddayLabel(d) {
 
 // ── 카드 HTML 생성 ─────────────────────────────────────────────────
 function cardHTML(item, pinned = false) {
+  const isClosed = !!item.closed;
   const d   = calcDday(getEndDate(item));
-  const dd  = ddayLabel(d);
-  const expired = d !== null && d < 0;
+  const dd  = isClosed ? { text: '마감', cls: 'expired-d' } : ddayLabel(d);
+  const expired = isClosed || (d !== null && d < 0);
   const cls = [
     'pol-card',
     expired ? 'expired' : '',
@@ -297,8 +298,16 @@ function cardHTML(item, pinned = false) {
   const title  = item.pblancNm  || item.title  || '제목 없음';
   const org    = item.jrsdInsttNm || item.org  || '';
   const href   = item.pblancUrl  || item.url   || '';
-  const period = item.reqstBeginEndDe
-    || (item.startDate && item.endDate ? item.startDate + ' ~ ' + item.endDate : '상시');
+  let period;
+  if (item.reqstBeginEndDe) {
+    period = item.reqstBeginEndDe;
+  } else if (item.startDate && item.endDate) {
+    period = item.startDate + ' ~ ' + item.endDate;
+  } else if (item.endDate) {
+    period = '~ ' + item.endDate;
+  } else {
+    period = '상시';
+  }
 
   const url = href
     ? `<a href="${href}" target="_blank" rel="noopener" class="pol-btn">자세히 보기 →</a>`
@@ -430,12 +439,12 @@ async function loadAuto() {
     let filtered = all.filter(item => matchesKeyword(item) && !isOtherRegion(item, mySido));
 
     // 마감 분리 후 임박순 정렬
-    const active  = filtered.filter(x => { const d=calcDday(getEndDate(x)); return d===null||d>=0; })
+    const active  = filtered.filter(x => { if (x.closed) return false; const d=calcDday(getEndDate(x)); return d===null||d>=0; })
       .sort((a,b)=>{
         const da=calcDday(getEndDate(a)), db=calcDday(getEndDate(b));
         return (da===null?9999:da)-(db===null?9999:db);
       });
-    const expired = filtered.filter(x => { const d=calcDday(getEndDate(x)); return d!==null&&d<0; });
+    const expired = filtered.filter(x => { if (x.closed) return true; const d=calcDday(getEndDate(x)); return d!==null&&d<0; });
 
     spinnerEl.style.display = 'none';
 
@@ -514,8 +523,8 @@ async function loadCurated() {
     });
 
     const sorted = [...pinned, ...rest];
-    const active  = sorted.filter(x => { const d=calcDday(getEndDate(x)); return d===null||d>=0; });
-    const expired = sorted.filter(x => { const d=calcDday(getEndDate(x)); return d!==null&&d<0; });
+    const active  = sorted.filter(x => { if (x.closed) return false; const d=calcDday(getEndDate(x)); return d===null||d>=0; });
+    const expired = sorted.filter(x => { if (x.closed) return true;  const d=calcDday(getEndDate(x)); return d!==null&&d<0; });
 
     renderWithExpired(active, expired, listEl);
   } catch (e) {

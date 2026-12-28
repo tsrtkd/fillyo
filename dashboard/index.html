@@ -1332,8 +1332,31 @@ async function loadPolicyBanner() {
   try {
     const snap = await get(ref(db, 'policy/curated'));
     if (!snap.exists()) return;
+    const today = new Date(); today.setHours(0,0,0,0);
+    function bannerEndDate(v) {
+      if (v.endDate)    return v.endDate;
+      if (v.reqstEndDt) return v.reqstEndDt;
+      const s = v.reqstBeginEndDe || '';
+      const p = s.split(' ~ ');
+      return p.length === 2 ? p[1].trim() : null;
+    }
+    function isBannerExpired(v) {
+      const ds = bannerEndDate(v);
+      if (!ds) return false;
+      const norm = ds.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+      const end = new Date(norm);
+      if (isNaN(end.getTime())) return false;
+      end.setHours(0,0,0,0);
+      return end < today;
+    }
     const items = Object.values(snap.val())
-      .filter(v => v && v.pinned === true && v.pblancNm);
+      .filter(v => {
+        if (!v || !v.pinned || !v.pblancNm) return false;
+        if (v.closed) return false;
+        if (isBannerExpired(v)) return false;
+        const reg = (v.region || '').trim();
+        return !reg || reg === '전국';
+      });
     if (items.length === 0) return;
     const names = items.slice(0, 4).map(v => `📋 ${v.pblancNm} 보기 →`);
     const textEl = document.querySelector('.policy-banner-text');
